@@ -1,0 +1,8 @@
+{# Expects `score` (0-100). Teal = AI output. The number is inside the ring, and the whole ring is one image for screen readers. #}
+<div class="sh-score-ring" role="img" aria-label="Match score {{ score }} out of 100">
+  <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true" focusable="false">
+    <circle class="sh-score-track" cx="60" cy="60" r="52" pathLength="100"/>
+    <circle class="sh-score-arc" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="{{ score }} 100" transform="rotate(-90 60 60)"/>
+  </svg>
+  <span class="sh-score-number" aria-hidden="true">{{ score }}<small>/100</small></span>
+</div>

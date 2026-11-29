@@ -579,28 +579,32 @@ class ApplicationDetailTests(ApplicationTestCase):
         self.assertIn("Waiting for analysis", page)
         self.assertIn(f"/resumes/{row['application_id']}/download", page)
         self.assertIn("Download resume", page)
-        self.assertIn("Extracted text preview", page)
-        self.assertIn("Temporary", page)
-        self.assertRegex(page, r"<pre[^>]*>[^<]*Junior Python developer")
-        self.assertNotIn("score", page.lower())  # no AI UI in this step
+        # Step 4: the temporary text preview is gone. A fresh application that has not been
+        # analysed shows the "analysing" message and no score.
+        self.assertIn("Analysing your resume. This can take up to 30 seconds.", page)
+        self.assertNotIn("Extracted text preview", page)
+        self.assertNotIn("Temporary", page)
+        self.assertNotIn("<pre", page)
+        self.assertNotIn("match score", page.lower())
 
-    def test_preview_is_limited_to_1000_characters(self):
+    def test_resume_text_is_not_shown_on_the_page(self):
+        # Step 4 removed the text preview: the stored text is never echoed into the page.
         content = fx.make_docx(paragraphs=["abcdefghij" * 10] * 30)  # 3000+ characters
         row = self.apply(content=content)
         self.assertGreater(len(self.row("SELECT resume_text FROM applications")["resume_text"]), 2000)
         page = self.text(self.client_app.get(f"/applicant/applications/{row['application_id']}"))
-        preview = re.search(r"<pre[^>]*>(.*?)</pre>", page, re.S).group(1)
-        self.assertIn("preview shortened", preview)
-        self.assertLessEqual(preview.replace("… (preview shortened)", "").count("abcdefghij"), 100)
-        self.assertNotIn("abcdefghij" * 11, preview)
+        self.assertNotIn("abcdefghij", page)
+        self.assertNotIn("preview shortened", page)
 
-    def test_preview_is_escaped(self):
+    def test_resume_text_is_never_put_into_the_page(self):
+        # The old test checked that the preview was escaped. With no preview, a hostile resume
+        # must not appear in the page at all (escaping of AI text is tested in tests/test_ai.py).
         content = fx.make_docx(paragraphs=["<script>alert(1)</script> and <b>bold</b> skills in Python, Flask and SQL."])
         row = self.apply(content=content)
         page = self.client_app.get(f"/applicant/applications/{row['application_id']}").get_data(as_text=True)
         self.assertNotIn("<script>alert(1)", page)
         self.assertNotIn("<b>bold</b>", page)
-        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)
+        self.assertNotIn("&lt;script&gt;", page)
 
     def test_other_applicants_application_is_404(self):
         row = self.apply(self.client_app)
@@ -622,7 +626,7 @@ class ApplicationDetailTests(ApplicationTestCase):
         self.assertEqual(response.status_code, 200)
         page = self.text(response)
         self.assertIn("resume.pdf", page)
-        self.assertIn("No text was stored", page)
+        self.assertIn("Analysing your resume", page)  # fresh and queued, so it is still "in progress"
         self.assertEqual(self.client_app.get("/applicant/applications").status_code, 200)
 
     def test_row_whose_job_is_missing_does_not_crash(self):

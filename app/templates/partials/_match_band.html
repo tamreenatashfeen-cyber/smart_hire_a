@@ -1,0 +1,14 @@
+{# Expects `score` (0-100). Band label = icon + text, never colour alone. Bands come from the score_band filter (>=70 strong, 40-69 partial, <40 weak). #}
+{% set band = score|score_band %}
+<span class="badge-match badge-match-{{ band[0] }} sh-badge-icon">
+  <svg class="sh-icon" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+    <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+    {% if band[0] == 'strong' %}
+      <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.32 8.38a.75.75 0 1 1 1.06-1.06l2.09 2.1 3.5-4.45z"/>
+    {% elif band[0] == 'partial' %}
+      <path d="M4 8a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7A.5.5 0 0 1 4 8z"/>
+    {% else %}
+      <path d="M4.65 4.65a.5.5 0 0 1 .7 0L8 7.29l2.65-2.64a.5.5 0 0 1 .7.7L8.71 8l2.64 2.65a.5.5 0 0 1-.7.7L8 8.71l-2.65 2.64a.5.5 0 0 1-.7-.7L7.29 8 4.65 5.35a.5.5 0 0 1 0-.7z"/>
+    {% endif %}
+  </svg>{{ band[1] }}
+</span>

@@ -1,13 +1,16 @@
 """Command-line helpers:
     flask --app run init-db
     flask --app run seed-demo   (demo accounts and jobs)
+    flask --app run test-ai     (one tiny request to each configured AI provider)
 """
 import click
+from flask import current_app
 from flask.cli import with_appcontext
 from werkzeug.security import generate_password_hash
 
 from app import db
 from app.repositories import jobs, users
+from app.services import ai_client
 from app.utils.skills import join_skills, parse_skills
 
 DEMO_PASSWORD = "SmartHire#2026"
@@ -121,6 +124,35 @@ def seed_demo_command():
     click.echo(f"Added {jobs_created} demo job(s) for {DEMO_RECRUITER_EMAIL}.")
 
 
+@click.command("test-ai")
+@with_appcontext
+def test_ai_command():
+    """Send one tiny prompt to each configured AI provider and report OK or failed.
+    Prints model names and short reasons, never a key."""
+    settings = ai_client.AISettings.from_config(current_app.config)
+    click.echo(f"AI_PROVIDER = {settings.provider}")
+    if settings.provider in ai_client.MOCK_PROVIDERS:
+        click.echo("The mock provider works offline, so there is nothing to test.")
+        return
+    if settings.provider == "auto":
+        names = list(ai_client.REAL_PROVIDERS)
+    elif settings.provider in ai_client.REAL_PROVIDERS:
+        names = [settings.provider]
+    else:
+        raise click.ClickException("AI_PROVIDER must be auto, gemini, groq, mock or mock_fail.")
+
+    any_ok = False
+    for name in names:
+        result = ai_client.ping(settings, name)
+        status = "OK" if result.ok else "failed"
+        detail = f"{result.seconds:.1f}s" if result.ok else result.reason
+        click.echo(f"  {name:<7} model={result.model:<28} {status} ({detail})")
+        any_ok = any_ok or result.ok
+    if not any_ok:
+        raise click.ClickException("No provider answered. Check the keys in .env and the model names.")
+
+
 def init_app(app):
     app.cli.add_command(init_db_command)
     app.cli.add_command(seed_demo_command)
+    app.cli.add_command(test_ai_command)

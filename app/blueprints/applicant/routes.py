@@ -1,8 +1,9 @@
-from flask import (abort, current_app, flash, g, redirect, render_template,
-                   request, url_for)
+from flask import (abort, current_app, flash, g, make_response, redirect,
+                   render_template, request, url_for)
 
 from app.blueprints.applicant import bp
-from app.services import application_service, job_service, resume_parser
+from app.services import (application_service, job_service, processing_service,
+                          resume_parser, screening_service)
 from app.utils.validators import UploadError
 
 
@@ -65,20 +66,40 @@ def apply(job_id):
             job, "We couldn't save your application. Please try again in a moment.", 500
         )
 
+    # The application is committed, so the analysis can start now (step 4). It runs in
+    # the background and never raises; the applicant is redirected as in step 3.
+    processing_service.start(current_app._get_current_object(), result.application_id)
+
     flash("Application submitted", "success")
     if result.truncated:
         flash("Your resume is very long, so only the first part will be used.", "info")
     return redirect(url_for("applicant.applications"))
 
 
+def _with_refresh(html, refresh):
+    """Wrap rendered HTML in a response. While the analysis runs the browser reloads the page
+    by itself (a plain Refresh header, no JavaScript)."""
+    response = make_response(html)
+    if refresh:
+        response.headers["Refresh"] = str(processing_service.REFRESH_SECONDS)
+    return response
+
+
 @bp.route("/applications")
 def applications():
     rows = application_service.list_for_applicant(g.user["user_id"])
-    return render_template(
+    stale = current_app.config["AI_QUEUE_STALE_MINUTES"]
+    refresh = any(
+        processing_service.analysis_state(r["processing_status"], r["applied_at"], stale) == "working"
+        for r in rows
+    )
+    html = render_template(
         "applicant/applications.html",
         applications=rows,
         processing_label=application_service.processing_label,
+        refreshing=refresh,
     )
+    return _with_refresh(html, refresh)
 
 
 @bp.route("/applications/<int:application_id>")
@@ -86,8 +107,34 @@ def application_detail(application_id):
     application = application_service.get_for_applicant(application_id, g.user["user_id"])
     if application is None:  # missing or someone else's: same answer
         abort(404)
-    return render_template(
+    state = processing_service.analysis_state(
+        application["processing_status"], application["applied_at"],
+        current_app.config["AI_QUEUE_STALE_MINUTES"],
+    )
+    result = None
+    if state == "done":
+        result = screening_service.load_result_view(application_id, g.user["user_id"])
+    html = render_template(
         "applicant/application_detail.html",
         application=application,
         processing_label=application_service.processing_label(application["processing_status"]),
+        state=state,
+        result=result,
+        refreshing=state == "working",
     )
+    return _with_refresh(html, state == "working")
+
+
+@bp.route("/applications/<int:application_id>/reprocess", methods=["POST"])
+def reprocess(application_id):
+    """"Try again": allowed for the owner when the analysis failed or has waited too long."""
+    outcome = processing_service.request_reprocess(
+        current_app._get_current_object(), application_id, g.user["user_id"]
+    )
+    if outcome is processing_service.ReprocessOutcome.NOT_FOUND:
+        abort(404)  # missing or someone else's: same answer
+    if outcome is processing_service.ReprocessOutcome.STARTED:
+        flash("We're analysing your resume again.", "info")
+    else:
+        flash("This application can't be analysed again right now.", "info")
+    return redirect(url_for("applicant.application_detail", application_id=application_id))

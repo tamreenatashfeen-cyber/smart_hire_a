@@ -222,3 +222,58 @@ legend.form-label { float: none; width: auto; padding: 0; margin-bottom: 0.5rem;
   padding: 1rem; max-height: 22rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
   font-size: 0.85rem; margin: 0;
 }
+/* AI results (step 4). Teal is used only for AI output. Every text/background pair
+   below is at least 4.5:1 and the ring/border graphics are at least 3:1 (WCAG AA).
+   Note: the older .badge-ai (white on teal, 3.7:1) is not used for small text. */
+:root {
+  --sh-ai-deep: #0F766E;   /* teal text on white: 5.5:1 */
+  --sh-ai-ink: #115E59;    /* dark teal text on the tint: 6.7:1 */
+  --sh-ai-soft: #F0FDFA;   /* card background */
+  --sh-ai-tint: #CCFBF1;   /* label background, ring track */
+}
+.sh-state-box { margin-top: 1.75rem; padding: 1.1rem 1.25rem; border: 1px solid var(--bs-border-color); border-radius: 10px; background: #F8FAFC; max-width: 40rem; }
+.sh-state-box .sh-section-heading { margin-top: 0; }
+
+.sh-ai-card {
+  margin-top: 1.75rem; padding: 1.25rem 1.5rem; background: var(--sh-ai-soft);
+  border: 1px solid #99F6E4; border-left: 5px solid var(--sh-ai); border-radius: 10px; color: #1E293B;
+}
+.sh-ai-card .text-body-secondary, .sh-ai-card .small { color: #475569 !important; }  /* 7.3:1 on the tint */
+.sh-ai-label {
+  display: inline-block; vertical-align: middle; margin-left: 0.4rem; padding: 0.1rem 0.55rem;
+  background: var(--sh-ai-tint); color: var(--sh-ai-ink); border-radius: 999px;
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0;
+}
+.sh-score-layout { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+.sh-score-ring { position: relative; width: 120px; height: 120px; flex: none; }
+.sh-score-ring svg { display: block; }
+.sh-score-track { fill: none; stroke: var(--sh-ai-tint); stroke-width: 10; }
+.sh-score-arc { fill: none; stroke: var(--sh-ai); stroke-width: 10; stroke-linecap: butt; }
+.sh-score-number {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 2.1rem; font-weight: 700; line-height: 1; color: var(--sh-ai-deep);
+}
+.sh-score-number small { font-size: 0.8rem; font-weight: 500; color: #475569; margin-top: 0.2rem; }
+.sh-score-band { font-size: 1.05rem; }
+
+/* Band labels: tinted background + dark text, same pairs as the status badges. Icon + text always. */
+.badge-match { display: inline-block; font-size: 0.82rem; font-weight: 600; padding: 0.2rem 0.7rem; border-radius: 999px; }
+.badge-match-strong  { background: #DCFCE7; color: #166534; }
+.badge-match-partial { background: #FEF3C7; color: #92400E; }
+.badge-match-weak    { background: #FEE2E2; color: #991B1B; }
+.sh-match-number { font-weight: 700; margin-right: 0.4rem; font-variant-numeric: tabular-nums; }
+
+.sh-explanation { max-width: 46rem; overflow-wrap: anywhere; }
+.sh-result-list { padding-left: 1.2rem; margin: 0; max-width: 46rem; }
+.sh-result-list li { margin-bottom: 0.35rem; overflow-wrap: anywhere; }
+.sh-ai-notice { margin: 1.5rem 0 0; padding-top: 0.9rem; border-top: 1px solid #99F6E4; font-size: 0.9rem; color: #134E4A; }
+.sh-demo-note {
+  margin: 1.1rem 0 0; padding: 0.6rem 0.9rem; background: #FEF3C7; color: #92400E;
+  border-radius: 8px; font-size: 0.9rem;
+}
+.sh-extracted { margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px dashed var(--bs-border-color); }
+.sh-extracted .sh-facts { margin-bottom: 0.5rem; }
+@media (max-width: 480px) {
+  .sh-ai-card { padding: 1rem; }
+  .sh-score-layout { gap: 1rem; }
+}

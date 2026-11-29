@@ -1,6 +1,10 @@
 """Application queries. Applicant-side functions take applicant_id so one
 applicant can never read another's application (NFR-03). Reviewing
-applications (recruiter pages) arrives in step 5."""
+applications (recruiter pages) arrives in step 5.
+
+Step 4 adds the AI work here too: claiming an application for analysis, saving
+the result in one transaction, and reading it back. The AI never touches
+`applications.status` (the recruiter's decision); only `processing_status` changes."""
 from app.db import get_db
 
 _NEWEST_FIRST = "ORDER BY a.applied_at DESC, a.application_id DESC"
@@ -55,8 +59,9 @@ def list_for_applicant(applicant_id):
     # LEFT JOIN so an odd row without a job cannot crash the page.
     return get_db().execute(
         "SELECT a.application_id, a.job_id, a.status, a.processing_status, a.applied_at, "
-        "       j.title AS job_title, j.status AS job_status "
+        "       j.title AS job_title, j.status AS job_status, m.match_score "
         "FROM applications a LEFT JOIN jobs j ON j.job_id = a.job_id "
+        "LEFT JOIN match_results m ON m.application_id = a.application_id "
         "WHERE a.applicant_id = ? " + _NEWEST_FIRST,
         (applicant_id,),
     ).fetchall()
@@ -86,4 +91,141 @@ def get_with_job_owner(application_id):
         "FROM applications a JOIN jobs j ON j.job_id = a.job_id "
         "WHERE a.application_id = ?",
         (application_id,),
+    ).fetchone()
+
+
+# --- AI analysis (step 4) ---------------------------------------------------------------------
+
+def get_for_processing(application_id):
+    """What the AI needs: the resume text and the job's details. LEFT JOIN so a row whose job
+    is gone comes back with empty job_* columns (the service then fails it cleanly)."""
+    return get_db().execute(
+        "SELECT a.application_id, a.processing_status, a.resume_text, "
+        "       j.title AS job_title, j.description AS job_description, "
+        "       j.required_skills AS job_required_skills, j.min_experience AS job_min_experience "
+        "FROM applications a LEFT JOIN jobs j ON j.job_id = a.job_id "
+        "WHERE a.application_id = ?",
+        (application_id,),
+    ).fetchone()
+
+
+def get_processing_state(application_id, applicant_id):
+    """(processing_status, applied_at) of the applicant's own application, else None."""
+    return get_db().execute(
+        "SELECT processing_status, applied_at FROM applications "
+        "WHERE application_id = ? AND applicant_id = ?",
+        (application_id, applicant_id),
+    ).fetchone()
+
+
+def _change_processing_status(application_id, new_status, only_from):
+    """One conditional UPDATE: the row changes only if it is still in `only_from`.
+    Returns True when this call changed it (so two callers can never both win)."""
+    db = get_db()
+    marks = ", ".join("?" for _ in only_from)  # only_from holds constants from this module
+    try:
+        cur = db.execute(
+            f"UPDATE applications SET processing_status = ? "
+            f"WHERE application_id = ? AND processing_status IN ({marks})",
+            (new_status, application_id, *only_from),
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return cur.rowcount == 1
+
+
+def claim_for_processing(application_id):
+    """queued -> processing, atomically. True for exactly one caller."""
+    return _change_processing_status(application_id, "processing", ("queued",))
+
+
+def requeue_failed(application_id):
+    """failed -> queued, atomically ("Try again"). True for exactly one caller."""
+    return _change_processing_status(application_id, "queued", ("failed",))
+
+
+def mark_failed(application_id):
+    """processing -> failed. A row in any other state is left alone."""
+    return _change_processing_status(application_id, "failed", ("processing",))
+
+
+def recover_interrupted():
+    """Rows left in 'processing' (the server stopped mid-analysis) become 'failed', so the
+    applicant sees "Try again". Returns how many rows changed."""
+    db = get_db()
+    try:
+        cur = db.execute(
+            "UPDATE applications SET processing_status = 'failed' WHERE processing_status = 'processing'"
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return cur.rowcount
+
+
+_PARSED_UPSERT = (
+    "INSERT INTO parsed_resumes (application_id, full_name, contact, skills, education, experience, "
+    "                            experience_years, projects, ai_provider) "
+    "VALUES (:application_id, :full_name, :contact, :skills, :education, :experience, "
+    "        :experience_years, :projects, :ai_provider) "
+    "ON CONFLICT(application_id) DO UPDATE SET "
+    "  full_name = excluded.full_name, contact = excluded.contact, skills = excluded.skills, "
+    "  education = excluded.education, experience = excluded.experience, "
+    "  experience_years = excluded.experience_years, projects = excluded.projects, "
+    "  ai_provider = excluded.ai_provider"
+)
+
+_MATCH_UPSERT = (
+    "INSERT INTO match_results (application_id, match_score, strengths, missing_skills, explanation, "
+    "                          ai_provider, scored_at) "
+    "VALUES (:application_id, :match_score, :strengths, :missing_skills, :explanation, "
+    "        :ai_provider, CURRENT_TIMESTAMP) "
+    "ON CONFLICT(application_id) DO UPDATE SET "
+    "  match_score = excluded.match_score, strengths = excluded.strengths, "
+    "  missing_skills = excluded.missing_skills, explanation = excluded.explanation, "
+    "  ai_provider = excluded.ai_provider, scored_at = CURRENT_TIMESTAMP"
+)
+
+
+def save_analysis(application_id, parsed, match, ai_provider):
+    """Save parsed resume + match result + processing_status='done' in ONE transaction.
+
+    `parsed` and `match` are dicts whose list fields are already JSON text. Upserts, so a
+    second analysis replaces the first. The row must be 'processing' (normal) or 'failed'
+    (startup recovery marked a run failed while it was still going); in any other state
+    nothing is written and False is returned. Any error rolls everything back and is raised."""
+    db = get_db()
+    try:
+        cur = db.execute(
+            "UPDATE applications SET processing_status = 'done' "
+            "WHERE application_id = ? AND processing_status IN ('processing', 'failed')",
+            (application_id,),
+        )
+        if cur.rowcount != 1:
+            db.rollback()
+            return False
+        db.execute(_PARSED_UPSERT, {**parsed, "application_id": application_id, "ai_provider": ai_provider})
+        db.execute(_MATCH_UPSERT, {**match, "application_id": application_id, "ai_provider": ai_provider})
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return True
+
+
+def get_result_for_applicant(application_id, applicant_id):
+    """Parsed resume and match result of the applicant's own application (None if it is not
+    theirs). Result columns are NULL when there is no result yet."""
+    return get_db().execute(
+        "SELECT p.full_name, p.contact, p.skills, p.education, p.experience, p.experience_years, "
+        "       p.projects, m.match_score, m.strengths, m.missing_skills, m.explanation, "
+        "       COALESCE(m.ai_provider, p.ai_provider) AS ai_provider "
+        "FROM applications a "
+        "LEFT JOIN parsed_resumes p ON p.application_id = a.application_id "
+        "LEFT JOIN match_results m ON m.application_id = a.application_id "
+        "WHERE a.application_id = ? AND a.applicant_id = ?",
+        (application_id, applicant_id),
     ).fetchone()

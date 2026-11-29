@@ -42,6 +42,9 @@ def create_app(config_name=None, test_config=None):
 
     with app.app_context():
         db.init_db()
+        # A restart can leave an analysis half-done: mark it failed so "Try again" appears.
+        from app.services import processing_service
+        processing_service.recover_interrupted()
 
     return app
 

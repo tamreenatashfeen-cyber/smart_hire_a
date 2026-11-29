@@ -5,6 +5,7 @@
   <h1>My Applications</h1>
   <p>Jobs you have applied for</p>
 </header>
+{% if refreshing %}<p class="small text-body-secondary" role="status">An analysis is in progress. This page refreshes by itself every few seconds.</p>{% endif %}
 
 {% if not applications %}
 <section class="sh-card empty-state">
@@ -23,6 +24,7 @@
           <th scope="col">Applied</th>
           <th scope="col">Status</th>
           <th scope="col">Analysis</th>
+          <th scope="col">Match</th>
         </tr>
       </thead>
       <tbody>
@@ -37,6 +39,14 @@
           <td class="text-nowrap">{{ application.applied_at|date_short }}</td>
           <td>{% set status = application.status %}{% include "partials/_application_status_badge.html" %}</td>
           <td>{% set processing_status = application.processing_status %}{% set label = processing_label(application.processing_status) %}{% include "partials/_processing_label.html" %}</td>
+          <td class="text-nowrap">
+            {% if application.processing_status == 'done' and application.match_score is not none %}
+              {% set score = application.match_score %}
+              <span class="sh-match-number">{{ score }}<span class="visually-hidden"> out of 100</span></span> {% include "partials/_match_band.html" %}
+            {% else %}
+              <span aria-hidden="true">&mdash;</span><span class="visually-hidden">No match score yet</span>
+            {% endif %}
+          </td>
         </tr>
         {% endfor %}
       </tbody>

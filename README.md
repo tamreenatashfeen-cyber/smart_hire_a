@@ -135,3 +135,37 @@ tests/               schema, auth, access control, CSRF, jobs, skills, uploads, 
   with a request to upload a text-based file. Text is cut at 60,000 characters and PDFs at
   30 pages.
 - Never commit `.env` or `instance/`. Both are in `.gitignore`.
+## Step 4: the AI core (parse + score a resume, in the background)
+
+When an applicant applies, the application is saved first (as in step 3). Then ONE AI request
+reads the resume (name, skills, education, experience, projects) and scores it against the job
+(0-100, strengths, missing skills, a plain-language explanation). It runs in a background thread,
+so the applicant is redirected at once and the page refreshes itself until the result is ready.
+The AI only gives advice: it never changes an application's `status`.
+
+**New routes** (applicant only; someone else's application gives 404)
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| GET | `/applicant/applications/<id>` | now shows "analysing", "failed + Try again", or the result |
+| POST | `/applicant/applications/<id>/reprocess` | "Try again" (CSRF; only when failed, or queued for too long) |
+
+**New `.env` keys** (all optional; see `.env.example`)
+
+`AI_PROVIDER` (`auto` | `gemini` | `groq` | `mock` | `mock_fail`), `GEMINI_API_KEY`, `GROQ_API_KEY`,
+`GEMINI_MODEL`, `GROQ_MODEL`, `AI_TIMEOUT_SECONDS`, `AI_MAX_ATTEMPTS`, `AI_RETRY_BASE_SECONDS`,
+`AI_TOTAL_BUDGET_SECONDS`, `AI_MAX_RESUME_CHARS`, `AI_MAX_WORKERS`, `AI_QUEUE_STALE_MINUTES`,
+`AI_AUTO_START`, `AI_RUN_SYNC`. Keys live only in `.env`. With `auto` and no key the analysis
+fails with an "AI is not configured" log line (it never silently uses the mock).
+
+**Check your keys:** `flask --app run test-ai` sends one tiny request to each configured provider
+and prints OK / failed with a short reason and the model name (never the key).
+
+**Run without any AI account:** put `AI_PROVIDER=mock` in `.env`. The mock is a deterministic keyword
+counter (a resume with the job's required skills scores higher), and the result page says
+"Demo analysis, not a real AI". `AI_PROVIDER=mock_fail` always fails, to demo the failed page.
+
+**Limits worth knowing:** the analysis threads live inside the web server process. If the server
+stops mid-analysis, the application is marked failed at the next start and the applicant can click
+"Try again". Model names and free-tier limits change: if `test-ai` shows HTTP 404, check the
+provider's model page and set `GEMINI_MODEL` / `GROQ_MODEL`.

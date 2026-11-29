@@ -175,7 +175,12 @@ def _extract_docx(path):
         raise ParserUnavailableError(MSG_DOCX_UNAVAILABLE) from None
 
     try:
-        document = Document(str(path))
+        # Open the file ourselves instead of passing the path. If python-docx
+        # fails halfway on broken XML it leaves a file it opened itself open,
+        # and Windows then refuses to delete the upload. With our own handle,
+        # this `with` always closes it, so cleanup works on every system.
+        with open(path, "rb") as handle:
+            document = Document(handle)
         parts = []
         _add_headers(document, parts)
         # Walk the body in order so tables stay between the paragraphs around them.

@@ -20,17 +20,117 @@
 
   <a class="btn btn-outline-primary" href="{{ url_for('resumes.download', application_id=application.application_id) }}">Download resume</a>
 
-  {# TEMPORARY (step 3): step 4 replaces this preview with the real result page. #}
-  <section class="sh-preview-box" aria-labelledby="preview-heading">
-    <h2 class="sh-section-heading" id="preview-heading">Extracted text preview <span class="badge-status badge-status-pending">Temporary</span></h2>
-    <p class="text-body-secondary small">This is the text we read from your file. Check that it looks right. It will be replaced by your results page in a later step.</p>
-    {% if application.text_preview %}
-      <pre class="sh-preview">{{ application.text_preview }}{% if application.preview_truncated %}
-
-… (preview shortened){% endif %}</pre>
+  {% if state in ('working', 'slow') %}
+  <section class="sh-state-box" aria-labelledby="analysis-heading" aria-live="polite">
+    <h2 class="sh-section-heading" id="analysis-heading">Resume analysis</h2>
+    <p class="mb-2">Analysing your resume. This can take up to 30 seconds.</p>
+    {% if refreshing %}
+      <p class="small text-body-secondary mb-0">This page refreshes by itself every few seconds.</p>
     {% else %}
-      <p class="text-body-secondary">No text was stored for this application.</p>
+      <p class="small text-body-secondary mb-0">This is taking longer than usual. Reload this page in a moment.</p>
     {% endif %}
   </section>
+
+  {% elif state in ('failed', 'stalled') %}
+  <section class="sh-state-box" aria-labelledby="analysis-heading">
+    <h2 class="sh-section-heading" id="analysis-heading">Resume analysis</h2>
+    <p class="mb-3">We couldn't analyse your resume this time. Your resume is saved.</p>
+    <form method="post" action="{{ url_for('applicant.reprocess', application_id=application.application_id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-primary">Try again</button>
+    </form>
+  </section>
+
+  {% elif state == 'done' and result %}
+  <section class="sh-ai-card" aria-labelledby="result-heading">
+    <h2 class="sh-section-heading mt-0" id="result-heading">Your match result <span class="sh-ai-label">AI analysis</span></h2>
+
+    <div class="sh-score-layout">
+      {% set score = result.score %}
+      {% include "partials/_score_ring.html" %}
+      <div>
+        <p class="sh-score-band mb-1">{% include "partials/_match_band.html" %}</p>
+        <p class="small text-body-secondary mb-0">Match score {{ result.score }} out of 100 for {{ application.job_title or 'this job' }}</p>
+      </div>
+    </div>
+
+    {% if result.is_mock %}
+      <p class="sh-demo-note"><strong>Demo analysis, not a real AI.</strong> This result comes from a built-in test mode that counts keywords.</p>
+    {% endif %}
+
+    <h3 class="sh-section-heading">Why this score</h3>
+    <p class="sh-explanation">{{ result.explanation }}</p>
+
+    <h3 class="sh-section-heading">Strengths</h3>
+    {% if result.strengths %}
+      <ul class="sh-result-list">
+        {% for item in result.strengths %}<li>{{ item }}</li>{% endfor %}
+      </ul>
+    {% else %}
+      <p class="text-body-secondary">No specific strengths were found.</p>
+    {% endif %}
+
+    <h3 class="sh-section-heading">Skills the job asks for that your resume doesn't show</h3>
+    {% if result.missing_skills %}
+      <div class="sh-chips">
+        {% for skill in result.missing_skills %}<span class="sh-chip sh-chip-missing">{{ skill }}</span>{% endfor %}
+      </div>
+    {% else %}
+      <p class="text-body-secondary">None. Your resume shows every skill the job asks for.</p>
+    {% endif %}
+
+    {# Step 6 adds "How to improve your resume" here. #}
+
+    <p class="sh-ai-notice">This analysis is made by an AI model and is only advice. A recruiter makes every hiring decision.</p>
+  </section>
+
+  <section class="sh-extracted" aria-labelledby="extracted-heading">
+    <h2 class="sh-section-heading" id="extracted-heading">What we read from your resume <span class="sh-ai-label">AI analysis</span></h2>
+    <p class="text-body-secondary small">If something here is wrong, the match above may be off too. The recruiter can always open your original file.</p>
+
+    <dl class="sh-facts">
+      <div><dt>Name</dt><dd>{{ result.full_name or '—' }}</dd></div>
+      <div><dt>Contact</dt><dd>{{ result.contact or '—' }}</dd></div>
+      <div><dt>Experience</dt><dd>{% if result.experience_years is not none %}About {{ '%g'|format(result.experience_years) }} {{ 'year' if result.experience_years == 1 else 'years' }}{% else %}—{% endif %}</dd></div>
+    </dl>
+
+    <h3 class="sh-section-heading">Skills</h3>
+    {% set skills = result.skills %}
+    {% if skills %}{% include "partials/_skill_chips.html" %}{% else %}<p class="text-body-secondary">No skills were found.</p>{% endif %}
+
+    <h3 class="sh-section-heading">Education</h3>
+    {% if result.education %}
+      <ul class="sh-result-list">
+        {% for item in result.education %}
+          <li>{{ [item.degree, item.institution, item.years]|select|join(', ') }}</li>
+        {% endfor %}
+      </ul>
+    {% else %}<p class="text-body-secondary">No education was found.</p>{% endif %}
+
+    <h3 class="sh-section-heading">Experience</h3>
+    {% if result.experience %}
+      <ul class="sh-result-list">
+        {% for item in result.experience %}
+          <li><strong>{{ [item.title, item.company]|select|join(' at ') }}</strong>{% if item.period %} ({{ item.period }}){% endif %}{% if item.summary %}<br><span class="text-body-secondary">{{ item.summary }}</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    {% else %}<p class="text-body-secondary">No work experience was found.</p>{% endif %}
+
+    <h3 class="sh-section-heading">Projects</h3>
+    {% if result.projects %}
+      <ul class="sh-result-list">
+        {% for item in result.projects %}
+          <li><strong>{{ item.name }}</strong>{% if item.summary %}<br><span class="text-body-secondary">{{ item.summary }}</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    {% else %}<p class="text-body-secondary">No projects were found.</p>{% endif %}
+  </section>
+
+  {% else %}
+  <section class="sh-state-box" aria-labelledby="analysis-heading">
+    <h2 class="sh-section-heading" id="analysis-heading">Resume analysis</h2>
+    <p class="mb-0">The analysis is marked as finished, but we couldn't load its result. Your resume is saved.</p>
+  </section>
+  {% endif %}
 </article>
 {% endblock %}
