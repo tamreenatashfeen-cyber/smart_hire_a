@@ -1,0 +1,2 @@
+{# Expects `job` with a status of 'open' or 'closed'. Text label always shown, not colour alone. #}
+<span class="badge-status badge-job-{{ 'open' if job.status == 'open' else 'closed' }}">{{ 'Open' if job.status == 'open' else 'Closed' }}</span>

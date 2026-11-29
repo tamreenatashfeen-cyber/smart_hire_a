@@ -1,0 +1,93 @@
+from flask import (abort, current_app, flash, g, redirect, render_template,
+                   request, url_for)
+
+from app.blueprints.applicant import bp
+from app.services import application_service, job_service, resume_parser
+from app.utils.validators import UploadError
+
+
+@bp.route("/jobs")
+def jobs():
+    open_jobs, q = job_service.search_open_jobs(request.args.get("q"))
+    return render_template("applicant/jobs.html", jobs=open_jobs, q=q)
+
+
+def _render_job_page(job, error=None, status=200):
+    """The job detail page, with the apply form or the 'already applied'
+    notice. Used by the detail route and by failed apply attempts."""
+    existing = application_service.find_existing(job["job_id"], g.user["user_id"])
+    return render_template(
+        "applicant/job_detail.html",
+        job=job,
+        existing_application=existing,
+        apply_error=error,
+        max_mb=current_app.config["MAX_UPLOAD_MB"],
+    ), status
+
+
+@bp.route("/jobs/<int:job_id>")
+def job_detail(job_id):
+    job = job_service.get_open_job(job_id)
+    if job is None:  # closed and missing jobs look the same to applicants
+        abort(404)
+    return _render_job_page(job)
+
+
+@bp.route("/jobs/<int:job_id>/apply", methods=["POST"])
+def apply(job_id):
+    job = job_service.get_open_job(job_id)
+    if job is None:
+        abort(404)
+
+    upload = request.files.get("resume")
+    max_bytes = current_app.config["MAX_UPLOAD_MB"] * 1024 * 1024
+    try:
+        result = application_service.submit_application(
+            job_id,
+            g.user["user_id"],
+            upload.filename if upload else "",
+            upload.stream if upload else None,
+            current_app.config["UPLOAD_FOLDER"],
+            max_bytes,
+        )
+    except application_service.AlreadyAppliedError:
+        # 409: the request is fine but conflicts with an existing application.
+        return _render_job_page(job, "You have already applied to this job.", 409)
+    except application_service.JobUnavailableError:
+        abort(404)  # closed or deleted while the file was uploading
+    except (UploadError, resume_parser.ResumeParseError) as exc:
+        # Every file problem is a 400 with the message shown on the job page.
+        return _render_job_page(job, exc.message, 400)
+    except Exception:
+        # Logged without the file or its text; the stored file was already removed.
+        current_app.logger.exception("Applying to job %s failed", job_id)
+        return _render_job_page(
+            job, "We couldn't save your application. Please try again in a moment.", 500
+        )
+
+    flash("Application submitted", "success")
+    if result.truncated:
+        flash("Your resume is very long, so only the first part will be used.", "info")
+    return redirect(url_for("applicant.applications"))
+
+
+@bp.route("/applications")
+def applications():
+    rows = application_service.list_for_applicant(g.user["user_id"])
+    return render_template(
+        "applicant/applications.html",
+        applications=rows,
+        processing_label=application_service.processing_label,
+    )
+
+
+@bp.route("/applications/<int:application_id>")
+def application_detail(application_id):
+    application = application_service.get_for_applicant(application_id, g.user["user_id"])
+    if application is None:  # missing or someone else's: same answer
+        abort(404)
+    return render_template(
+        "applicant/application_detail.html",
+        application=application,
+        processing_label=application_service.processing_label(application["processing_status"]),
+    )

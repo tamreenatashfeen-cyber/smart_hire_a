@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Close job{% endblock %}
+{% block content %}
+<section class="sh-card confirm-card">
+  <h1>Close this job?</h1>
+  <p class="confirm-job">{{ job.title }}</p>
+  <p>Applicants will no longer see it or be able to apply. Existing applications stay available to you. A closed job can't be reopened.</p>
+  <form method="post" class="d-flex gap-2 align-items-center">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-primary">Close job</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('recruiter.jobs') }}">Cancel</a>
+  </form>
+</section>
+{% endblock %}

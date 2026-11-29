@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Delete job{% endblock %}
+{% block content %}
+<section class="sh-card confirm-card">
+  <h1>Delete this job?</h1>
+  <p>This permanently deletes "{{ job.title }}", {{ application_count }} application{{ 's' if application_count != 1 }} and their resumes, scores, interview questions and feedback. This can't be undone.</p>
+  <form method="post" class="d-flex gap-2 align-items-center">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-danger">Delete job</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('recruiter.jobs') }}">Cancel</a>
+  </form>
+</section>
+{% endblock %}

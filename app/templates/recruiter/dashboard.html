@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<header class="page-header">
+  <h1>Recruitment Dashboard</h1>
+  <p>Overview of all your job postings</p>
+</header>
+<section class="sh-card empty-state">
+  {% if job_count %}
+    <h2>You have {{ job_count }} job posting{{ 's' if job_count != 1 }}</h2>
+    <p class="mb-3">Applications and statistics will appear on this page in a later step.</p>
+    <a class="btn btn-primary" href="{{ url_for('recruiter.jobs') }}">Manage jobs</a>
+  {% else %}
+    <h2>No job postings yet</h2>
+    <p class="mb-3">Post your first job to start receiving applications.</p>
+    <a class="btn btn-primary" href="{{ url_for('recruiter.job_new') }}">Post a job</a>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}My Applications{% endblock %}
+{% block content %}
+<header class="page-header">
+  <h1>My Applications</h1>
+  <p>Jobs you have applied for</p>
+</header>
+
+{% if not applications %}
+<section class="sh-card empty-state">
+  <h2>You haven't applied to any jobs yet.</h2>
+  <p class="mb-3">Find a job that fits you and upload your resume.</p>
+  <a class="btn btn-primary" href="{{ url_for('applicant.jobs') }}">Browse jobs</a>
+</section>
+{% else %}
+<section class="sh-card p-0 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 sh-table">
+      <caption class="visually-hidden">Your applications, newest first</caption>
+      <thead>
+        <tr>
+          <th scope="col">Job</th>
+          <th scope="col">Applied</th>
+          <th scope="col">Status</th>
+          <th scope="col">Analysis</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for application in applications %}
+        <tr>
+          <th scope="row" class="sh-table-title">
+            <a href="{{ url_for('applicant.application_detail', application_id=application.application_id) }}">{{ application.job_title or 'Job no longer available' }}</a>
+            {% if application.job_status == 'open' %}
+              <a class="small fw-normal ms-2" href="{{ url_for('applicant.job_detail', job_id=application.job_id) }}">View job<span class="visually-hidden"> {{ application.job_title }}</span></a>
+            {% endif %}
+          </th>
+          <td class="text-nowrap">{{ application.applied_at|date_short }}</td>
+          <td>{% set status = application.status %}{% include "partials/_application_status_badge.html" %}</td>
+          <td>{% set processing_status = application.processing_status %}{% set label = processing_label(application.processing_status) %}{% include "partials/_processing_label.html" %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

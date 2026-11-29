@@ -1,0 +1,224 @@
+/* SmartHire theme: palette from the SmartHire Colour Palette guide.
+   Indigo = brand, Teal = AI features, Amber = highlight, then status colours. */
+
+:root {
+  /* Bootstrap overrides (from the palette guide) */
+  --bs-primary: #3730A3;  --bs-primary-rgb: 55, 48, 163;
+  --bs-info: #0EA5E9;     --bs-success: #16A34A;
+  --bs-warning: #F59E0B;  --bs-danger: #DC2626;
+  --bs-body-bg: #F8FAFC;  --bs-body-color: #1E293B;
+  --bs-border-color: #E2E8F0; --bs-secondary-color: #64748B;
+  --bs-link-color: #3730A3; --bs-link-hover-color: #2E2785;
+  --bs-body-font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* SmartHire tokens */
+  --sh-ai: #0D9488;              /* teal: anything produced by the AI */
+  --sh-primary-hover: #2E2785;
+  --sh-primary-deep: #1E1B6B;    /* darker indigo, gradient start */
+  --sh-primary-soft: #E0E7FF;    /* pale indigo, chips and pills */
+  --sh-logo-accent: #7DD3FC;     /* light sky, "Hire" on indigo */
+  --sh-surface: #FFFFFF;
+  --sh-radius: 12px;
+}
+
+body { font-family: var(--bs-body-font-family); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-weight: 700; letter-spacing: -0.01em; }
+
+/* Buttons and focus */
+.btn-primary {
+  --bs-btn-bg: #3730A3; --bs-btn-border-color: #3730A3;
+  --bs-btn-hover-bg: #2E2785; --bs-btn-hover-border-color: #2E2785;
+  --bs-btn-active-bg: #272170; --bs-btn-active-border-color: #272170;
+  --bs-btn-disabled-bg: #3730A3; --bs-btn-disabled-border-color: #3730A3;
+  --bs-btn-focus-shadow-rgb: 55, 48, 163;
+  font-weight: 600;
+}
+.btn-warning { --bs-btn-color: #1E293B; }  /* amber needs dark text (6.8:1) */
+.form-control:focus, .form-select:focus {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 0.2rem rgba(55, 48, 163, 0.18);
+}
+a:focus-visible, button:focus-visible, .btn:focus-visible {
+  outline: 3px solid rgba(55, 48, 163, 0.45);
+  outline-offset: 2px;
+}
+.form-label { font-weight: 600; font-size: 0.9rem; }
+.form-control { padding: 0.65rem 0.8rem; }
+.sh-skip { position: absolute; z-index: 2000; background: #fff; padding: 0.5rem 1rem; }
+
+/* Logo */
+.sh-logo { font-weight: 700; letter-spacing: -0.02em; text-decoration: none; color: #fff; }
+.sh-logo span { color: var(--sh-logo-accent); }
+
+/* Navbar */
+.sh-navbar { background: var(--bs-primary); padding-block: 0.6rem; }
+.sh-navbar .navbar-brand { font-size: 1.35rem; margin-right: 2rem; }
+.sh-navbar .nav-link {
+  color: rgba(255, 255, 255, 0.78); font-weight: 500;
+  border-bottom: 2px solid transparent; padding-inline: 0.25rem; margin-inline: 0.6rem;
+}
+.sh-navbar .nav-link:hover { color: #fff; }
+.sh-navbar .nav-link.active { color: #fff; border-bottom-color: var(--sh-logo-accent); }
+.sh-user-btn {
+  background: rgba(255, 255, 255, 0.14); color: #fff; border-radius: 999px;
+  padding: 0.4rem 1rem; font-weight: 500; font-size: 0.95rem;
+}
+.sh-user-btn:hover, .sh-user-btn:focus, .sh-user-btn.show { background: rgba(255, 255, 255, 0.24); color: #fff; }
+
+/* Page layout */
+.sh-main { padding-block: 2rem 3rem; }
+.page-header { margin-bottom: 1.5rem; }
+.page-header h1 { font-size: 1.85rem; margin-bottom: 0.15rem; }
+.page-header p { color: var(--bs-secondary-color); margin: 0; }
+.sh-card {
+  background: var(--sh-surface); border: 1px solid var(--bs-border-color);
+  border-radius: var(--sh-radius); padding: 1.5rem;
+}
+.empty-state { max-width: 40rem; }
+.empty-state h2 { font-size: 1.1rem; margin-bottom: 0.4rem; }
+.empty-state p { color: var(--bs-secondary-color); margin: 0; }
+.error-card { max-width: 32rem; margin: 3rem auto; text-align: center; padding: 2.5rem 2rem; }
+.error-code { color: var(--bs-secondary-color); font-weight: 600; margin-bottom: 0.25rem; }
+.error-card h1 { font-size: 1.6rem; }
+.error-card p:not(.error-code) { color: var(--bs-secondary-color); margin-bottom: 1.5rem; }
+
+/* Login / register */
+.auth-layout {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh;
+}
+.auth-brand {
+  background: linear-gradient(165deg, var(--sh-primary-deep) 0%, var(--bs-primary) 72%, #4338CA 100%);
+  color: #fff; padding: 4rem clamp(2rem, 6vw, 5.5rem);
+}
+.auth-logo { font-size: 2.1rem; display: inline-block; margin-bottom: 3.5rem; }
+.auth-headline {
+  font-size: clamp(2rem, 3.4vw, 2.9rem); line-height: 1.15; margin-bottom: 1.25rem;
+}
+.auth-headline { color: #fff; }
+.auth-headline span { display: block; }
+.auth-lead { color: rgba(255, 255, 255, 0.82); font-size: 1.1rem; max-width: 30rem; margin-bottom: 2rem; }
+.auth-points { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.7rem; }
+.auth-points li { display: flex; gap: 0.7rem; align-items: flex-start; color: rgba(255, 255, 255, 0.92); }
+.auth-points svg { flex: none; margin-top: 0.3rem; color: var(--sh-logo-accent); }
+
+.auth-panel { display: flex; align-items: center; justify-content: center; padding: 2rem 1.25rem; }
+.auth-card {
+  width: 100%; max-width: 30rem; background: var(--sh-surface);
+  border: 1px solid var(--bs-border-color); border-radius: 16px; padding: 2rem 2.25rem 2.25rem;
+}
+.auth-logo-compact { display: none; color: var(--bs-primary); font-size: 1.5rem; margin-bottom: 1.25rem; }
+.auth-logo-compact span { color: #4F46E5; }  /* teal is reserved for AI features */
+
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 2px solid var(--bs-border-color); margin-bottom: 1.5rem; }
+.auth-tabs a {
+  text-align: center; padding: 0.7rem 0; font-weight: 600; text-decoration: none;
+  color: var(--bs-secondary-color); border-bottom: 2px solid transparent; margin-bottom: -2px;
+}
+.auth-tabs a:hover { color: var(--bs-body-color); }
+.auth-tabs a.active { color: var(--bs-primary); border-bottom-color: var(--bs-primary); }
+.auth-switch { margin: 1.5rem 0 0; color: var(--bs-secondary-color); font-size: 0.95rem; }
+.role-pill {
+  display: inline-block; background: var(--sh-primary-soft); color: var(--bs-primary);
+  font-weight: 600; font-size: 0.85rem; padding: 0.15rem 0.7rem; border-radius: 999px; text-decoration: none;
+}
+.role-pill:hover { background: #C7D2FE; color: var(--sh-primary-hover); }
+
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend.form-label { float: none; width: auto; padding: 0; margin-bottom: 0.5rem; }
+.role-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.role-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.role-card {
+  display: flex; flex-direction: column; gap: 0.15rem; height: 100%; cursor: pointer;
+  border: 1px solid var(--bs-border-color); border-radius: 10px; padding: 0.75rem 0.9rem;
+  background: var(--sh-surface);
+}
+.role-card small { color: var(--bs-secondary-color); line-height: 1.35; }
+.role-choice input:checked + .role-card {
+  border-color: var(--bs-primary); background: #EEF2FF; box-shadow: 0 0 0 1px var(--bs-primary);
+}
+.role-choice input:focus-visible + .role-card { outline: 3px solid rgba(55, 48, 163, 0.45); outline-offset: 2px; }
+
+@media (max-width: 991.98px) {
+  .auth-layout { grid-template-columns: 1fr; }
+  .auth-brand { display: none; }
+  .auth-logo-compact { display: inline-block; }
+  .auth-panel { align-items: flex-start; padding-top: 2.5rem; }
+}
+@media (max-width: 480px) {
+  .auth-card { padding: 1.5rem 1.25rem; }
+  .role-choice { grid-template-columns: 1fr; }
+}
+
+/* Palette components used by later steps */
+.badge-ai { background: var(--sh-ai); color: #fff; }
+.sh-chip {
+  display: inline-block; background: var(--sh-primary-soft); color: var(--bs-primary);
+  font-size: 0.82rem; font-weight: 500; padding: 0.15rem 0.6rem; border-radius: 6px;
+}
+.sh-chip-missing { background: #FEE2E2; color: #991B1B; }
+
+/* Status badges: tinted background + dark text (white on green/teal fails AA
+   for small text), and always paired with a text label. */
+.badge-status { display: inline-block; font-size: 0.82rem; font-weight: 600; padding: 0.2rem 0.7rem; border-radius: 999px; }
+.badge-status-pending     { background: #E0F2FE; color: #075985; }
+.badge-status-shortlisted { background: #DCFCE7; color: #166534; }
+.badge-status-on_hold     { background: #FEF3C7; color: #92400E; }
+.badge-status-rejected    { background: #FEE2E2; color: #991B1B; }
+
+/* Jobs (step 2) */
+.sh-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+/* Open = green tint like shortlisted; Closed = neutral grey (6:1 contrast). */
+.badge-job-open   { background: #DCFCE7; color: #166534; }
+.badge-job-closed { background: #E2E8F0; color: #475569; }
+
+.sh-table thead th {
+  font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--bs-secondary-color); font-weight: 600; background: #F8FAFC; white-space: nowrap;
+}
+.sh-table th, .sh-table td { padding: 0.85rem 1rem; }
+.sh-table-title { font-weight: 600; min-width: 12rem; }
+.sh-table td { min-width: 5rem; }
+
+.sh-form-card { max-width: 46rem; }
+.sh-narrow-field { max-width: 14rem; }
+.confirm-card { max-width: 36rem; margin: 2rem auto; }
+.confirm-card h1 { font-size: 1.5rem; }
+.confirm-job { font-weight: 600; margin-bottom: 0.5rem; }
+.confirm-card p { color: var(--bs-secondary-color); }
+.confirm-card p.confirm-job { color: var(--bs-body-color); }
+
+/* Applicant job cards, following the mockup */
+.sh-job-column { max-width: 54rem; }
+.sh-search { display: flex; gap: 0.5rem; }
+.sh-job-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; }
+.sh-job-card { position: relative; padding: 1.1rem 1.5rem; }
+.sh-job-card:hover { border-color: var(--bs-primary); background: #FAFAFF; }
+.sh-job-title { font-size: 1.15rem; margin-bottom: 0.1rem; }
+.sh-job-title a { color: var(--bs-body-color); text-decoration: none; }
+.sh-job-title a:focus-visible { outline: 3px solid rgba(55, 48, 163, 0.45); outline-offset: 4px; border-radius: 8px; }
+.sh-job-sub { color: var(--bs-secondary-color); margin-bottom: 0.6rem; }
+.sh-job-date { color: var(--bs-secondary-color); font-size: 0.85rem; margin: 0.6rem 0 0; }
+
+.sh-job-detail { max-width: 54rem; }
+.sh-detail-title { font-size: 1.85rem; margin-bottom: 0.25rem; }
+.sh-section-heading { font-size: 1rem; margin: 1.5rem 0 0.6rem; }
+/* The description keeps the recruiter's line breaks without any HTML injection. */
+.sh-description { white-space: pre-line; overflow-wrap: anywhere; }
+
+/* Applying and applications (step 3) */
+.sh-apply { max-width: 54rem; }
+.sh-badge-icon { display: inline-flex; align-items: center; gap: 0.35rem; }
+.sh-icon { flex: none; }
+/* Processing label: neutral grey on purpose; teal is reserved for AI results. */
+.sh-processing { display: inline-flex; align-items: center; gap: 0.35rem; color: #475569; font-size: 0.9rem; font-weight: 500; }
+.sh-processing-failed { color: #991B1B; }
+.sh-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; margin: 0 0 1.25rem; }
+.sh-facts dt { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--bs-secondary-color); font-weight: 600; }
+.sh-facts dd { margin: 0.2rem 0 0; overflow-wrap: anywhere; }
+.sh-preview-box { margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px dashed var(--bs-border-color); }
+.sh-preview {
+  background: #F1F5F9; border: 1px solid var(--bs-border-color); border-radius: 8px;
+  padding: 1rem; max-height: 22rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  font-size: 0.85rem; margin: 0;
+}

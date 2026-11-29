@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Post a job' if mode == 'new' else 'Edit job' }}{% endblock %}
+
+{% macro field_error(errors, name) %}
+  {% if errors.get(name) %}
+    <div class="invalid-feedback d-block" id="{{ name }}-error">{{ errors[name] }}</div>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+<header class="page-header">
+  <h1>{{ 'Post a job' if mode == 'new' else 'Edit job' }}</h1>
+  <p>{{ 'Applicants will see this job as soon as you post it.' if mode == 'new' else 'Changes show to applicants straight away.' }}</p>
+</header>
+
+<section class="sh-card sh-form-card">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="mb-3">
+      <label class="form-label" for="title">Job title</label>
+      <input class="form-control {{ 'is-invalid' if errors.title }}" type="text" id="title" name="title"
+             value="{{ form.title }}" maxlength="120" required
+             {% if errors.title %}aria-invalid="true" aria-describedby="title-error"{% endif %}>
+      {{ field_error(errors, 'title') }}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="description">Description</label>
+      <textarea class="form-control {{ 'is-invalid' if errors.description }}" id="description" name="description"
+                rows="9" maxlength="5000" required
+                aria-describedby="description-hint{{ ' description-error' if errors.description }}"
+                {% if errors.description %}aria-invalid="true"{% endif %}>{{ form.description }}</textarea>
+      <div class="form-text" id="description-hint">20 to 5000 characters. Line breaks are kept.</div>
+      {{ field_error(errors, 'description') }}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="required_skills">Required skills</label>
+      <input class="form-control {{ 'is-invalid' if errors.required_skills }}" type="text" id="required_skills"
+             name="required_skills" value="{{ form.required_skills }}" required
+             aria-describedby="required_skills-hint{{ ' required_skills-error' if errors.required_skills }}"
+             {% if errors.required_skills %}aria-invalid="true"{% endif %}>
+      <div class="form-text" id="required_skills-hint">Separate skills with commas, for example: Python, Flask, SQL. Up to 30 skills.</div>
+      {{ field_error(errors, 'required_skills') }}
+    </div>
+
+    <div class="mb-4 sh-narrow-field">
+      <label class="form-label" for="min_experience">Minimum experience (years)</label>
+      <input class="form-control {{ 'is-invalid' if errors.min_experience }}" type="number" id="min_experience"
+             name="min_experience" value="{{ form.min_experience }}" min="0" max="50" step="0.5"
+             aria-describedby="min_experience-hint{{ ' min_experience-error' if errors.min_experience }}"
+             {% if errors.min_experience %}aria-invalid="true"{% endif %}>
+      <div class="form-text" id="min_experience-hint">Use 0 if no experience is needed.</div>
+      {{ field_error(errors, 'min_experience') }}
+    </div>
+
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">{{ 'Post job' if mode == 'new' else 'Save changes' }}</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('recruiter.jobs') }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

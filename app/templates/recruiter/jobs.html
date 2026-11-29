@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}My Jobs{% endblock %}
+{% block content %}
+<header class="page-header d-flex flex-wrap justify-content-between align-items-start gap-3">
+  <div>
+    <h1>My Jobs</h1>
+    <p>Jobs you have posted</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('recruiter.job_new') }}">Post a job</a>
+</header>
+
+{% if not jobs %}
+<section class="sh-card empty-state">
+  <h2>You haven't posted any jobs yet.</h2>
+  <p class="mb-3">Post a job and applicants will be able to find it and apply.</p>
+  <a class="btn btn-primary" href="{{ url_for('recruiter.job_new') }}">Post a job</a>
+</section>
+{% else %}
+<section class="sh-card p-0 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 sh-table">
+      <caption class="visually-hidden">Your job postings, newest first</caption>
+      <thead>
+        <tr>
+          <th scope="col">Job</th>
+          <th scope="col">Status</th>
+          <th scope="col">Skills</th>
+          <th scope="col">Experience</th>
+          <th scope="col">Posted</th>
+          <th scope="col" class="text-end">Applications</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for job in jobs %}
+        <tr>
+          <th scope="row" class="sh-table-title">{{ job.title }}</th>
+          <td>{% include "partials/_job_status_badge.html" %}</td>
+          <td>{% set skills = job.required_skills|skill_list %}{% include "partials/_skill_chips.html" %}</td>
+          <td class="text-nowrap">{{ job.min_experience|experience_label }}</td>
+          <td class="text-nowrap">{{ job.created_at|date_short }}</td>
+          <td class="text-end">{{ job.application_count }}</td>
+          <td class="text-end text-nowrap">
+            {% if job.status == 'open' %}
+              <a class="btn btn-sm btn-outline-primary" href="{{ url_for('recruiter.job_edit', job_id=job.job_id) }}">Edit<span class="visually-hidden"> {{ job.title }}</span></a>
+              <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('recruiter.job_close', job_id=job.job_id) }}">Close<span class="visually-hidden"> {{ job.title }}</span></a>
+            {% endif %}
+            <a class="btn btn-sm btn-outline-danger" href="{{ url_for('recruiter.job_delete', job_id=job.job_id) }}">Delete<span class="visually-hidden"> {{ job.title }}</span></a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

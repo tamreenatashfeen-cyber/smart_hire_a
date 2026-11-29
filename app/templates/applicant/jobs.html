@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Open Jobs{% endblock %}
+{% block content %}
+<header class="page-header">
+  <h1>Open Jobs</h1>
+  <p>Positions you can apply for</p>
+</header>
+
+<div class="sh-job-column">
+  <form method="get" action="{{ url_for('applicant.jobs') }}" role="search" class="sh-search mb-3">
+    <label class="visually-hidden" for="q">Search jobs</label>
+    <input class="form-control" type="search" id="q" name="q" value="{{ q }}" maxlength="100"
+           placeholder="Search by title, skill or keyword">
+    <button type="submit" class="btn btn-primary">Search</button>
+  </form>
+
+  <p class="text-body-secondary mb-3" role="status">
+    {{ jobs|length }} open job{{ 's' if jobs|length != 1 }}{% if q %} matching "{{ q }}"{% endif %}
+    {% if q %}<a class="ms-2" href="{{ url_for('applicant.jobs') }}">Clear search</a>{% endif %}
+  </p>
+
+  {% if not jobs %}
+    <section class="sh-card empty-state">
+      {% if q %}
+        <h2>No jobs match "{{ q }}"</h2>
+        <p class="mb-3">Try fewer or different words.</p>
+        <a class="btn btn-outline-primary" href="{{ url_for('applicant.jobs') }}">Clear search</a>
+      {% else %}
+        <h2>No open jobs right now. Check back soon.</h2>
+      {% endif %}
+    </section>
+  {% else %}
+    <ul class="sh-job-list">
+      {% for job in jobs %}
+      <li class="sh-card sh-job-card">
+        <h2 class="sh-job-title">
+          <a class="stretched-link" href="{{ url_for('applicant.job_detail', job_id=job.job_id) }}">{{ job.title }}</a>
+        </h2>
+        <p class="sh-job-sub">{{ job.recruiter_name }} · {{ job.min_experience|experience_label }}</p>
+        {% set skills = job.required_skills|skill_list %}{% include "partials/_skill_chips.html" %}
+        <p class="sh-job-date">Posted {{ job.created_at|date_short }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</div>
+{% endblock %}

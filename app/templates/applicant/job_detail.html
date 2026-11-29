@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }}{% endblock %}
+{% block content %}
+<p class="mb-3"><a href="{{ url_for('applicant.jobs') }}">&larr; Back to open jobs</a></p>
+
+<article class="sh-card sh-job-detail">
+  <header class="mb-3">
+    <h1 class="sh-detail-title">{{ job.title }}</h1>
+    <p class="sh-job-sub mb-0">Posted by {{ job.recruiter_name }} on {{ job.created_at|date_short }} · {{ job.min_experience|experience_label }}</p>
+  </header>
+
+  <h2 class="sh-section-heading">Required skills</h2>
+  {% set skills = job.required_skills|skill_list %}{% include "partials/_skill_chips.html" %}
+
+  <h2 class="sh-section-heading">About this job</h2>
+  <div class="sh-description">{{ job.description }}</div>
+</article>
+
+<section id="apply" class="sh-card sh-apply mt-4">
+  {% if existing_application %}
+    <h2 class="sh-section-heading mt-0">You have already applied</h2>
+    <p class="text-body-secondary mb-3">Your resume for this job has been received.</p>
+    <a class="btn btn-primary" href="{{ url_for('applicant.application_detail', application_id=existing_application.application_id) }}">View your application</a>
+  {% else %}
+    <h2 class="sh-section-heading mt-0">Apply for this job</h2>
+    <form id="apply-form" method="post" enctype="multipart/form-data"
+          action="{{ url_for('applicant.apply', job_id=job.job_id) }}"
+          data-max-bytes="{{ max_mb * 1024 * 1024 }}" data-max-mb="{{ max_mb }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3">
+        <label class="form-label" for="resume">Your resume</label>
+        <input class="form-control {{ 'is-invalid' if apply_error }}" type="file" id="resume" name="resume"
+               accept=".pdf,.docx" required
+               aria-describedby="resume-hint resume-error"
+               {% if apply_error %}aria-invalid="true"{% endif %}>
+        <div class="form-text" id="resume-hint">PDF or DOCX, text-based, English, max {{ max_mb }} MB</div>
+        <div class="invalid-feedback {{ 'd-block' if apply_error }}" id="resume-error" role="alert">{{ apply_error or '' }}</div>
+      </div>
+      <button type="submit" class="btn btn-primary" id="apply-submit">Submit application</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+  {% if not existing_application %}<script src="{{ url_for('static', filename='js/apply.js') }}" defer></script>{% endif %}
+{% endblock %}

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Log in' if mode == 'login' else 'Create account' }}{% endblock %}
+{% block navbar %}{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block main_class %}auth-layout{% endblock %}
+{% block flashes %}{% endblock %}
+
+{% macro field_error(errors, name) %}
+  {% if errors.get(name) %}
+    <div class="invalid-feedback d-block" id="{{ name }}-error">{{ errors[name] }}</div>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+<aside class="auth-brand">
+  <a class="sh-logo auth-logo" href="{{ url_for('main.index') }}">Smart<span>Hire</span></a>
+  <h1 class="auth-headline">
+    <span>Screen resumes faster.</span>
+    <span>Prepare interviews smarter.</span>
+  </h1>
+  <p class="auth-lead">AI-powered resume screening for recruiters and instant, actionable feedback for applicants.</p>
+  <ul class="auth-points">
+    {% for point in [
+      'Match score from 0 to 100 with a clear justification',
+      'Ranked applicant lists with skill and experience filters',
+      'Tailored technical and behavioral interview questions',
+      'Automatic email updates for every application'] %}
+      <li>
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        {{ point }}
+      </li>
+    {% endfor %}
+  </ul>
+</aside>
+
+<section class="auth-panel" aria-label="{{ 'Log in' if mode == 'login' else 'Create account' }}">
+  <div class="auth-card">
+    <a class="sh-logo auth-logo-compact" href="{{ url_for('main.index') }}">Smart<span>Hire</span></a>
+
+    <div class="auth-tabs">
+      <a href="{{ url_for('auth.login') }}" {% if mode == 'login' %}aria-current="page" class="active"{% endif %}>Log in</a>
+      <a href="{{ url_for('auth.register') }}" {% if mode == 'register' %}aria-current="page" class="active"{% endif %}>Register</a>
+    </div>
+
+    {% include "partials/_flash.html" %}
+
+    {% if mode == 'login' %}
+      <form method="post" action="{{ url_for('auth.login') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+
+        {% if login_error %}
+          <div class="alert alert-danger" role="alert">{{ login_error }}</div>
+        {% endif %}
+
+        <div class="mb-3">
+          <label class="form-label" for="email">Email address</label>
+          <input class="form-control" type="email" id="email" name="email" value="{{ form.email }}"
+                 autocomplete="username" autofocus required>
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="password">Password</label>
+          <input class="form-control" type="password" id="password" name="password"
+                 autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-primary w-100" type="submit">Log in</button>
+      </form>
+
+      <p class="auth-switch">
+        New here? Register as
+        <a class="role-pill" href="{{ url_for('auth.register', role='Applicant') }}">Applicant</a>
+        or
+        <a class="role-pill" href="{{ url_for('auth.register', role='Recruiter') }}">Recruiter</a>
+      </p>
+
+    {% else %}
+      <form method="post" action="{{ url_for('auth.register') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="mb-3">
+          <label class="form-label" for="full_name">Full name</label>
+          <input class="form-control {{ 'is-invalid' if errors.full_name }}" type="text" id="full_name"
+                 name="full_name" value="{{ form.full_name }}" autocomplete="name" maxlength="100" required
+                 {% if errors.full_name %}aria-invalid="true" aria-describedby="full_name-error"{% endif %}>
+          {{ field_error(errors, 'full_name') }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="email">Email address</label>
+          <input class="form-control {{ 'is-invalid' if errors.email }}" type="email" id="email"
+                 name="email" value="{{ form.email }}" autocomplete="email" maxlength="254" required
+                 {% if errors.email %}aria-invalid="true" aria-describedby="email-error"{% endif %}>
+          {{ field_error(errors, 'email') }}
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            <label class="form-label" for="password">Password</label>
+            <input class="form-control {{ 'is-invalid' if errors.password }}" type="password" id="password"
+                   name="password" autocomplete="new-password" minlength="8" required
+                   aria-describedby="password-hint{{ ' password-error' if errors.password }}"
+                   {% if errors.password %}aria-invalid="true"{% endif %}>
+            <div class="form-text" id="password-hint">At least 8 characters.</div>
+            {{ field_error(errors, 'password') }}
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="confirm">Confirm password</label>
+            <input class="form-control {{ 'is-invalid' if errors.confirm }}" type="password" id="confirm"
+                   name="confirm" autocomplete="new-password" required
+                   {% if errors.confirm %}aria-invalid="true" aria-describedby="confirm-error"{% endif %}>
+            {{ field_error(errors, 'confirm') }}
+          </div>
+        </div>
+
+        <fieldset class="mb-4">
+          <legend class="form-label">I am registering as</legend>
+          <div class="role-choice">
+            <label>
+              <input type="radio" name="role" value="Applicant" {{ 'checked' if form.role != 'Recruiter' }}>
+              <span class="role-card">
+                <strong>Applicant</strong>
+                <small>Browse jobs, upload a resume and get feedback.</small>
+              </span>
+            </label>
+            <label>
+              <input type="radio" name="role" value="Recruiter" {{ 'checked' if form.role == 'Recruiter' }}>
+              <span class="role-card">
+                <strong>Recruiter</strong>
+                <small>Post jobs and review ranked applicants.</small>
+              </span>
+            </label>
+          </div>
+          {{ field_error(errors, 'role') }}
+        </fieldset>
+
+        <button class="btn btn-primary w-100" type="submit">Create account</button>
+      </form>
+      <p class="auth-switch">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

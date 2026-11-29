@@ -1,0 +1,58 @@
+{% set ep = request.endpoint or '' %}
+<nav class="navbar navbar-expand-md navbar-dark sh-navbar" aria-label="Main navigation">
+  <div class="container-xl">
+    <a class="navbar-brand sh-logo" href="{{ url_for('main.index') }}">Smart<span>Hire</span></a>
+    {% if g.user %}
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+              data-bs-target="#sh-nav" aria-controls="sh-nav" aria-expanded="false"
+              aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="sh-nav">
+        <ul class="navbar-nav me-auto">
+          {% if g.user.role == 'Recruiter' %}
+            <li class="nav-item">
+              <a class="nav-link {{ 'active' if ep == 'recruiter.dashboard' }}"
+                 {% if ep == 'recruiter.dashboard' %}aria-current="page"{% endif %}
+                 href="{{ url_for('recruiter.dashboard') }}">Dashboard</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {{ 'active' if ep.startswith('recruiter.job') }}"
+                 {% if ep.startswith('recruiter.job') %}aria-current="page"{% endif %}
+                 href="{{ url_for('recruiter.jobs') }}">My Jobs</a>
+            </li>
+          {% else %}
+            {% set browsing = ep in ('applicant.jobs', 'applicant.job_detail', 'applicant.apply') %}
+            {% set applied = ep in ('applicant.applications', 'applicant.application_detail') %}
+            <li class="nav-item">
+              <a class="nav-link {{ 'active' if browsing }}"
+                 {% if browsing %}aria-current="page"{% endif %}
+                 href="{{ url_for('applicant.jobs') }}">Browse Jobs</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {{ 'active' if applied }}"
+                 {% if applied %}aria-current="page"{% endif %}
+                 href="{{ url_for('applicant.applications') }}">My Applications</a>
+            </li>
+          {% endif %}
+        </ul>
+        <div class="dropdown">
+          <button class="btn sh-user-btn dropdown-toggle" type="button"
+                  data-bs-toggle="dropdown" aria-expanded="false">
+            {{ g.user.role }}: {{ g.user.full_name }}
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li class="dropdown-item-text text-body-secondary small">{{ g.user.email }}</li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="post" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="dropdown-item">Log out</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</nav>

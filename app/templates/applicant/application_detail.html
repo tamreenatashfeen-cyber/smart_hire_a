@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Application{% endblock %}
+{% block content %}
+<p class="mb-3"><a href="{{ url_for('applicant.applications') }}">&larr; Back to my applications</a></p>
+
+<article class="sh-card sh-job-detail">
+  <header class="mb-3">
+    <h1 class="sh-detail-title">{{ application.job_title or 'Job no longer available' }}</h1>
+    {% if application.job_status == 'open' %}
+      <p class="mb-0"><a href="{{ url_for('applicant.job_detail', job_id=application.job_id) }}">View job</a></p>
+    {% endif %}
+  </header>
+
+  <dl class="sh-facts">
+    <div><dt>Applied</dt><dd>{{ application.applied_at|date_short }}</dd></div>
+    <div><dt>Status</dt><dd>{% set status = application.status %}{% include "partials/_application_status_badge.html" %}</dd></div>
+    <div><dt>Analysis</dt><dd>{% set processing_status = application.processing_status %}{% set label = processing_label %}{% include "partials/_processing_label.html" %}</dd></div>
+    <div><dt>Resume file</dt><dd>{{ application.download_name }}</dd></div>
+  </dl>
+
+  <a class="btn btn-outline-primary" href="{{ url_for('resumes.download', application_id=application.application_id) }}">Download resume</a>
+
+  {# TEMPORARY (step 3): step 4 replaces this preview with the real result page. #}
+  <section class="sh-preview-box" aria-labelledby="preview-heading">
+    <h2 class="sh-section-heading" id="preview-heading">Extracted text preview <span class="badge-status badge-status-pending">Temporary</span></h2>
+    <p class="text-body-secondary small">This is the text we read from your file. Check that it looks right. It will be replaced by your results page in a later step.</p>
+    {% if application.text_preview %}
+      <pre class="sh-preview">{{ application.text_preview }}{% if application.preview_truncated %}
+
+… (preview shortened){% endif %}</pre>
+    {% else %}
+      <p class="text-body-secondary">No text was stored for this application.</p>
+    {% endif %}
+  </section>
+</article>
+{% endblock %}
