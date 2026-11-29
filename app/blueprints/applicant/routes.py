@@ -2,8 +2,8 @@ from flask import (abort, current_app, flash, g, make_response, redirect,
                    render_template, request, url_for)
 
 from app.blueprints.applicant import bp
-from app.services import (application_service, job_service, processing_service,
-                          resume_parser, screening_service)
+from app.services import (application_service, feedback_service, job_service,
+                          processing_service, resume_parser, screening_service)
 from app.utils.validators import UploadError
 
 
@@ -112,14 +112,17 @@ def application_detail(application_id):
         current_app.config["AI_QUEUE_STALE_MINUTES"],
     )
     result = None
+    feedback = None
     if state == "done":
         result = screening_service.load_result_view(application_id, g.user["user_id"])
+        feedback = feedback_service.card_view(application_id)  # step 6: shown only when done
     html = render_template(
         "applicant/application_detail.html",
         application=application,
         processing_label=application_service.processing_label(application["processing_status"]),
         state=state,
         result=result,
+        feedback=feedback,
         refreshing=state == "working",
     )
     return _with_refresh(html, state == "working")
@@ -138,3 +141,16 @@ def reprocess(application_id):
     else:
         flash("This application can't be analysed again right now.", "info")
     return redirect(url_for("applicant.application_detail", application_id=application_id))
+
+
+@bp.route("/applications/<int:application_id>/feedback", methods=["POST"])
+def generate_feedback(application_id):
+    """"Generate tips" (step 6): only when the analysis is done and no tips exist yet. Owner only
+    (missing or someone else's gives 404). Runs inside the request with the interactive budget."""
+    outcome = feedback_service.generate_for_applicant(
+        current_app.config, application_id, g.user["user_id"])
+    if outcome.status == "not_found":
+        abort(404)
+    flash(outcome.message, outcome.category)
+    return redirect(url_for("applicant.application_detail", application_id=application_id)
+                    + "#resume-tips")

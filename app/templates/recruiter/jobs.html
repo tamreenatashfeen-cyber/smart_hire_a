@@ -39,8 +39,9 @@
           <td>{% set skills = job.required_skills|skill_list %}{% include "partials/_skill_chips.html" %}</td>
           <td class="text-nowrap">{{ job.min_experience|experience_label }}</td>
           <td class="text-nowrap">{{ job.created_at|date_short }}</td>
-          <td class="text-end">{{ job.application_count }}</td>
+          <td class="text-end"><a class="sh-count-link" href="{{ url_for('recruiter.job_applicants', job_id=job.job_id) }}">{{ job.application_count }}<span class="visually-hidden"> applicants for {{ job.title }}</span></a></td>
           <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-warning" href="{{ url_for('recruiter.job_applicants', job_id=job.job_id) }}">View applicants<span class="visually-hidden"> for {{ job.title }}</span></a>
             {% if job.status == 'open' %}
               <a class="btn btn-sm btn-outline-primary" href="{{ url_for('recruiter.job_edit', job_id=job.job_id) }}">Edit<span class="visually-hidden"> {{ job.title }}</span></a>
               <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('recruiter.job_close', job_id=job.job_id) }}">Close<span class="visually-hidden"> {{ job.title }}</span></a>

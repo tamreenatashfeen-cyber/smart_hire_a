@@ -24,7 +24,7 @@ import threading
 from datetime import datetime, timedelta, timezone
 
 from app.repositories import applications as applications_repo
-from app.services import ai_client, screening_service
+from app.services import ai_client, feedback_service, screening_service
 
 log = logging.getLogger(__name__)
 
@@ -59,12 +59,16 @@ def _slots(app):
 
 def _work(app, settings, application_id):
     """Runs in the background thread (or inline in sync mode). The application row is already
-    claimed. Catches everything: a crash ends as 'failed', never as a stuck 'processing'."""
+    claimed. Catches everything: a crash ends as 'failed', never as a stuck 'processing'.
+    Step 6: when the analysis ended as 'done', the applicant's resume feedback is made next
+    (see _prepare_feedback); it can never change that result."""
     with _slots(app):
         try:
             with app.app_context():
+                outcome = None
                 try:
-                    screening_service.process_application(settings, application_id, already_claimed=True)
+                    outcome = screening_service.process_application(
+                        settings, application_id, already_claimed=True)
                 except BaseException as exc:
                     # Class name only: a message could hold text from the resume or the reply.
                     log.error("Analysis worker crashed application=%s reason=%s",
@@ -76,8 +80,21 @@ def _work(app, settings, application_id):
                                   application_id, type(db_exc).__name__)
                     if isinstance(exc, KeyboardInterrupt):
                         raise
+                if outcome == "done" and app.config.get("AI_FEEDBACK_AUTO", True):
+                    _prepare_feedback(settings, application_id)
         except Exception as exc:  # the app context itself failed to set up or tear down
             log.error("Analysis worker problem application=%s reason=%s", application_id, type(exc).__name__)
+
+
+def _prepare_feedback(settings, application_id):
+    """Step 6: make the applicant's resume feedback right after the score was saved. The score and
+    `processing_status = 'done'` are already committed, so nothing here can undo them:
+    generate_after_scoring() never raises (a failure is logged and leaves no row), and the
+    applicant can press "Generate tips" later."""
+    try:
+        feedback_service.generate_after_scoring(settings, application_id)
+    except Exception as exc:  # belt and braces: it should never get here
+        log.error("Feedback hook crashed application=%s reason=%s", application_id, type(exc).__name__)
 
 
 def start(app, application_id):

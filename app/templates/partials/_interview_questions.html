@@ -1,0 +1,43 @@
+{# Recruiter interview-questions card (step 6). Expects: application, interview (interview_service.card_view).
+   Never generates anything by itself: the only way to create questions is the POST form below.
+   Questions that exist stay visible whatever the application's status is now.
+   All text is escaped by Jinja (autoescape), nothing is marked safe. #}
+<section class="sh-ai-sub" id="interview-questions" aria-labelledby="iq-heading">
+  <h3 class="sh-section-heading" id="iq-heading">Interview questions <span class="sh-ai-label">AI-generated</span></h3>
+
+  {% if interview.has_questions %}
+    <ul class="nav nav-tabs sh-ai-tabs" id="iq-tabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="iq-technical-tab" data-bs-toggle="tab" data-bs-target="#iq-technical"
+                type="button" role="tab" aria-controls="iq-technical" aria-selected="true">Technical ({{ interview.technical|length }})</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="iq-behavioral-tab" data-bs-toggle="tab" data-bs-target="#iq-behavioral"
+                type="button" role="tab" aria-controls="iq-behavioral" aria-selected="false" tabindex="-1">Behavioural ({{ interview.behavioral|length }})</button>
+      </li>
+    </ul>
+    <div class="tab-content sh-ai-tab-content">
+      <div class="tab-pane fade show active" id="iq-technical" role="tabpanel" aria-labelledby="iq-technical-tab" tabindex="0">
+        <ol class="sh-questions">{% for q in interview.technical %}<li>{{ q }}</li>{% endfor %}</ol>
+      </div>
+      <div class="tab-pane fade" id="iq-behavioral" role="tabpanel" aria-labelledby="iq-behavioral-tab" tabindex="0">
+        <ol class="sh-questions">{% for q in interview.behavioral %}<li>{{ q }}</li>{% endfor %}</ol>
+      </div>
+    </div>
+    {% if interview.created_at %}<p class="small text-body-secondary mb-0">Generated on {{ interview.created_at|date_short }}. They are saved and are not generated again.</p>{% endif %}
+
+  {% elif interview.can_generate %}
+    <p class="mb-3">Get {{ interview.technical_count }} technical and {{ interview.behavioral_count }} behavioural questions based on the job, this resume and the analysis above.</p>
+    <form method="post" action="{{ url_for('recruiter.job_interview_questions', application_id=application.application_id) }}"
+          data-busy-form data-busy-text="Generating, this can take up to 30 seconds">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-ai">Generate interview questions</button>
+      <span class="visually-hidden" role="status" aria-live="polite" data-busy-live></span>
+    </form>
+
+  {% else %}
+    <p class="text-body-secondary mb-0">Interview questions can be generated once this applicant is shortlisted and the resume analysis is finished.</p>
+  {% endif %}
+
+  <p class="sh-ai-notice">AI-generated, use as a starting point. Choose the questions you want, and keep every question about the job.</p>
+</section>

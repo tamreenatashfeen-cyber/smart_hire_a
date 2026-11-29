@@ -1,7 +1,7 @@
 from flask import abort, current_app, flash, g, redirect, render_template, request, url_for
 
 from app.blueprints.recruiter import bp
-from app.services import job_service
+from app.services import interview_service, job_service, review_service
 
 
 @bp.route("/dashboard")
@@ -106,3 +106,62 @@ def job_delete(job_id):
     return render_template(
         "recruiter/job_delete.html", job=job, application_count=job_service.application_count(job_id)
     )
+
+
+# --- reviewing applicants (step 5) ------------------------------------------------------------
+# The endpoint names below start with "job_" on purpose: the navbar marks "My Jobs" active for
+# every endpoint that starts with "recruiter.job", so it stays active on these pages too.
+# A missing application and one on another recruiter's job both give 404.
+
+def _here():
+    """This page's own relative URL, sent back in the hidden "next" field of decision forms."""
+    return request.full_path.rstrip("?")
+
+
+@bp.route("/jobs/<int:job_id>/applicants")
+def job_applicants(job_id):
+    job = _owned_job_or_404(job_id)  # open or closed
+    view = review_service.ranked_list(job_id, request.args)
+    return render_template("recruiter/job_applicants.html", job=job, view=view, here=_here())
+
+
+@bp.route("/applications/<int:application_id>")
+def job_application_detail(application_id):
+    detail = review_service.get_detail(application_id, g.user["user_id"])
+    if detail is None:
+        abort(404)
+    # Step 6: existing interview questions are always shown; a page view never generates any.
+    interview = interview_service.card_view(
+        application_id, detail["application"]["status"], detail["application"]["processing_status"])
+    return render_template("recruiter/application_detail.html", here=_here(), interview=interview, **detail)
+
+
+@bp.route("/applications/<int:application_id>/interview-questions", methods=["POST"])
+def job_interview_questions(application_id):
+    """Generate the interview questions (step 6). POST only: a page view or a refresh never calls
+    the AI. Owner only (404 otherwise); the service refuses unless the application is shortlisted
+    and analysed, and does nothing when questions already exist."""
+    outcome = interview_service.generate(current_app.config, application_id, g.user["user_id"])
+    if outcome.status == "not_found":
+        abort(404)
+    flash(outcome.message, outcome.category)
+    return redirect(url_for("recruiter.job_application_detail", application_id=application_id)
+                    + "#interview-questions")
+
+
+@bp.route("/applications/<int:application_id>/status", methods=["POST"])
+def job_application_status(application_id):
+    """The ONLY place an application's status changes (never the AI)."""
+    new_status = request.form.get("status", "")
+    if new_status not in review_service.DECISIONS:
+        abort(400, description="Choose Shortlist, Hold, Reject or Undo.")
+    decision = review_service.set_decision(application_id, g.user["user_id"], new_status)
+    if decision is None:
+        abort(404)
+
+    # Step 7 sends the "shortlisted" and "rejected" emails to the applicant from here.
+    # Nothing is sent in step 5.
+
+    flash(decision.message, "success" if decision.status == "shortlisted" else "info")
+    fallback = url_for("recruiter.job_applicants", job_id=decision.job_id)
+    return redirect(review_service.safe_return_url(request.form.get("next"), fallback))

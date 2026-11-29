@@ -79,7 +79,7 @@
       <p class="text-body-secondary">None. Your resume shows every skill the job asks for.</p>
     {% endif %}
 
-    {# Step 6 adds "How to improve your resume" here. #}
+    {% include "partials/_resume_feedback.html" %}
 
     <p class="sh-ai-notice">This analysis is made by an AI model and is only advice. A recruiter makes every hiring decision.</p>
   </section>
@@ -134,3 +134,4 @@
   {% endif %}
 </article>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/ai_busy.js') }}" defer></script>{% endblock %}

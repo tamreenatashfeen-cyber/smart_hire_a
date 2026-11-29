@@ -350,12 +350,12 @@ def _json_value(text):
         return None
 
 
-def _stored_strings(text):
+def stored_strings(text):
     value = _json_value(text)
     return [item for item in value if isinstance(item, str) and item.strip()] if isinstance(value, list) else []
 
 
-def _stored_objects(text, names):
+def stored_objects(text, names):
     value = _json_value(text)
     if not isinstance(value, list):
         return []
@@ -366,10 +366,12 @@ def _stored_objects(text, names):
     return items
 
 
-def load_result_view(application_id, applicant_id):
-    """What the result page shows, parsed defensively (a corrupt stored value counts as empty,
-    the page never crashes). None when there is no stored match result."""
-    row = applications_repo.get_result_for_applicant(application_id, applicant_id)
+def result_view_from_row(row):
+    """What a result page shows, parsed defensively (a corrupt stored value counts as empty,
+    the page never crashes). None when there is no stored match result. `row` needs the columns
+    full_name, contact, skills, education, experience, experience_years, projects, match_score,
+    strengths, missing_skills, explanation, ai_provider. Used by the applicant page and by the
+    recruiter's review pages (step 5)."""
     if row is None or row["match_score"] is None:
         return None
     try:
@@ -384,15 +386,20 @@ def load_result_view(application_id, applicant_id):
     return {
         "score": score,
         "explanation": row["explanation"] if isinstance(row["explanation"], str) else "",
-        "strengths": _stored_strings(row["strengths"]),
-        "missing_skills": _stored_strings(row["missing_skills"]),
+        "strengths": stored_strings(row["strengths"]),
+        "missing_skills": stored_strings(row["missing_skills"]),
         "full_name": row["full_name"] or "",
         "contact": row["contact"] or "",
-        "skills": _stored_strings(row["skills"]),
-        "education": _stored_objects(row["education"], ("degree", "institution", "years")),
-        "experience": _stored_objects(row["experience"], ("title", "company", "period", "summary")),
+        "skills": stored_strings(row["skills"]),
+        "education": stored_objects(row["education"], ("degree", "institution", "years")),
+        "experience": stored_objects(row["experience"], ("title", "company", "period", "summary")),
         "experience_years": years,
-        "projects": _stored_objects(row["projects"], ("name", "summary")),
+        "projects": stored_objects(row["projects"], ("name", "summary")),
         "provider": row["ai_provider"] or "",
         "is_mock": row["ai_provider"] == "mock",
     }
+
+
+def load_result_view(application_id, applicant_id):
+    """The applicant's own result (applicant-scoped: someone else's application gives None)."""
+    return result_view_from_row(applications_repo.get_result_for_applicant(application_id, applicant_id))

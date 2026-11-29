@@ -380,7 +380,13 @@ def _call_real(provider, settings, system_prompt, user_prompt, validator, http, 
 def _call_mock(provider, user_prompt, validator, mock_context):
     if provider == "mock_fail":
         raise _AttemptFailed("simulated failure", True)
-    data = json.loads(json.dumps(mock_analysis(mock_context, user_prompt)))  # same path as a real reply
+    task = mock_context.get("task") if isinstance(mock_context, dict) else None
+    if task in ("interview_questions", "resume_feedback"):
+        from app.services import ai_mocks
+
+        data = ai_mocks.mock_task(task, mock_context)
+    else:
+        data = json.loads(json.dumps(mock_analysis(mock_context, user_prompt)))  # same path as a real reply
     try:
         return validator(data) if validator else data
     except AIBadOutputError as exc:

@@ -81,6 +81,14 @@ class Config:
     AI_MAX_WORKERS = _env_number("AI_MAX_WORKERS", 2, int, 1)
     AI_QUEUE_STALE_MINUTES = _env_number("AI_QUEUE_STALE_MINUTES", 5, float, 0)
 
+    # --- AI interview questions and resume feedback (step 6) ---------------
+    # Total time budget for AI work that runs INSIDE a web request (generating interview
+    # questions, the applicant's "Generate tips" button). Shorter than AI_TOTAL_BUDGET_SECONDS,
+    # which the background analysis uses, because a person is waiting.
+    AI_INTERACTIVE_BUDGET_SECONDS = _env_number("AI_INTERACTIVE_BUDGET_SECONDS", 40, float, 1)
+    # Create the applicant's resume feedback in the background right after the score is saved.
+    AI_FEEDBACK_AUTO = _env_bool("AI_FEEDBACK_AUTO", True)
+
     # AI_AUTO_START: start the analysis in a background thread after applying.
     # AI_RUN_SYNC: run it inside the request instead (used by tests).
     AI_AUTO_START = _env_bool("AI_AUTO_START", True)
@@ -102,6 +110,9 @@ class TestingConfig(Config):
     # Tests never start background work and never see real keys from .env.
     AI_AUTO_START = False
     AI_RUN_SYNC = False
+    # Off in tests so the step 4 tests see exactly the AI calls they expect; the step 6 tests
+    # switch it on where they need it.
+    AI_FEEDBACK_AUTO = False
     AI_PROVIDER = "mock"
     GEMINI_API_KEY = ""
     GROQ_API_KEY = ""

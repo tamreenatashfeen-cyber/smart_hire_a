@@ -258,7 +258,7 @@ class RecruiterCrudTests(JobTestCase):
         self.assertIn("29 Nov 2026", page)
         self.assertIn("badge-job-open", page)
         self.assertIn("badge-job-closed", page)
-        self.assertRegex(page, r'<td class="text-end">1</td>')  # application count
+        self.assertRegex(page, r'<td class="text-end"><a [^>]*>1<span class="visually-hidden">')  # application count (a link since step 5)
         self.assertIn(f"/recruiter/jobs/{open_id}/edit", page)
         self.assertIn(f"/recruiter/jobs/{open_id}/close", page)
         self.assertIn(f"/recruiter/jobs/{closed_id}/delete", page)
@@ -271,7 +271,7 @@ class RecruiterCrudTests(JobTestCase):
         self.add_application(job_id, self.app_1)
         self.add_application(job_id, other)
         page = self.client_a.get("/recruiter/jobs").get_data(as_text=True)
-        self.assertRegex(page, r'<td class="text-end">2</td>')
+        self.assertRegex(page, r'<td class="text-end"><a [^>]*>2<span class="visually-hidden">')
 
     def test_recruiter_empty_state(self):
         page = self.text(self.client_a.get("/recruiter/jobs"))

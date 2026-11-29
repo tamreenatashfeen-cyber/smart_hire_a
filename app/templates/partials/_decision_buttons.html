@@ -1,0 +1,41 @@
+{# Expects: app_id, app_status, person (display name), here (this page's relative URL).
+   Shortlist / Hold post straight away. Reject needs a second click ("Confirm reject").
+   Undo (back to Pending) appears once a decision has been made. Every form carries the CSRF token.
+   Step 7 will email the applicant on shortlist/reject from the status route, not from here. #}
+{% set action = url_for('recruiter.job_application_status', application_id=app_id) %}
+<div class="sh-decisions" role="group" aria-label="Decision for {{ person }}">
+  <form method="post" action="{{ action }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="status" value="shortlisted">
+    <input type="hidden" name="next" value="{{ here }}">
+    <button type="submit" class="btn btn-sm btn-primary" {{ 'disabled' if app_status == 'shortlisted' }}>Shortlist<span class="visually-hidden"> {{ person }}</span></button>
+  </form>
+  <form method="post" action="{{ action }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="status" value="on_hold">
+    <input type="hidden" name="next" value="{{ here }}">
+    <button type="submit" class="btn btn-sm btn-warning" {{ 'disabled' if app_status == 'on_hold' }}>Hold<span class="visually-hidden"> {{ person }}</span></button>
+  </form>
+  {% if app_status == 'rejected' %}
+    <button type="button" class="btn btn-sm btn-outline-danger" disabled>Reject<span class="visually-hidden"> {{ person }}</span></button>
+  {% else %}
+    <details class="sh-reject">
+      <summary class="btn btn-sm btn-outline-danger">Reject<span class="visually-hidden"> {{ person }}</span></summary>
+      <form method="post" action="{{ action }}" class="sh-reject-confirm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="status" value="rejected">
+        <input type="hidden" name="next" value="{{ here }}">
+        <p class="small mb-2">Reject {{ person }}? You can undo this later.</p>
+        <button type="submit" class="btn btn-sm btn-danger">Confirm reject<span class="visually-hidden"> {{ person }}</span></button>
+      </form>
+    </details>
+  {% endif %}
+  {% if app_status != 'pending' %}
+  <form method="post" action="{{ action }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="status" value="pending">
+    <input type="hidden" name="next" value="{{ here }}">
+    <button type="submit" class="btn btn-sm btn-link">Undo<span class="visually-hidden"> decision for {{ person }}</span></button>
+  </form>
+  {% endif %}
+</div>

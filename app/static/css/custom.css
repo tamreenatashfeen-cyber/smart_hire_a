@@ -277,3 +277,86 @@ legend.form-label { float: none; width: auto; padding: 0; margin-bottom: 0.5rem;
   .sh-ai-card { padding: 1rem; }
   .sh-score-layout { gap: 1rem; }
 }
+/* Recruiter review (step 5). Neutral greys for calculated figures; teal stays on AI output only. */
+.sh-count-link { font-weight: 600; text-decoration: none; }
+.sh-count-link:hover { text-decoration: underline; }
+.sh-pool {
+  margin-bottom: 1.25rem; padding: 1rem 1.25rem; background: #F1F5F9;
+  border: 1px solid var(--bs-border-color); border-radius: 10px; max-width: 54rem;
+}
+.sh-filters {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem 1rem;
+  align-items: end; margin-bottom: 1rem; padding: 1rem 1.25rem; background: var(--sh-surface);
+  border: 1px solid var(--bs-border-color); border-radius: var(--sh-radius);
+}
+.sh-filters .form-control, .sh-filters .form-select { padding: 0.5rem 0.7rem; }
+.sh-filter-actions { display: flex; align-items: center; gap: 1rem; }
+.sh-count { color: var(--bs-secondary-color); font-weight: 500; margin-bottom: 0.6rem; }
+.sh-rank { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sh-decisions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.35rem; }
+.sh-decisions form { margin: 0; }
+.sh-reject summary { list-style: none; cursor: pointer; }
+.sh-reject summary::-webkit-details-marker { display: none; }
+.sh-reject[open] summary { background: #FEE2E2; }
+.sh-reject-confirm {
+  margin-top: 0.4rem; padding: 0.6rem 0.75rem; background: #FEF2F2; border: 1px solid #FECACA;
+  border-radius: 8px; max-width: 16rem;
+}
+.sh-pager { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; color: var(--bs-secondary-color); }
+.sh-review { max-width: 60rem; }
+.sh-advice { margin: 1.5rem 0 0; font-size: 0.9rem; color: var(--bs-secondary-color); }
+
+/* Recruiter review (step 5). Neutral greys for calculated figures; teal stays on AI output only. */
+.sh-count-link { font-weight: 600; text-decoration: none; }
+.sh-count-link:hover { text-decoration: underline; }
+.sh-pool {
+  margin-bottom: 1.25rem; padding: 1rem 1.25rem; background: #F1F5F9;
+  border: 1px solid var(--bs-border-color); border-radius: 10px; max-width: 54rem;
+}
+.sh-filters {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem 1rem;
+  align-items: end; margin-bottom: 1rem; padding: 1rem 1.25rem; background: var(--sh-surface);
+  border: 1px solid var(--bs-border-color); border-radius: var(--sh-radius);
+}
+.sh-filters .form-control, .sh-filters .form-select { padding: 0.5rem 0.7rem; }
+.sh-filter-actions { display: flex; align-items: center; gap: 1rem; }
+.sh-count { color: var(--bs-secondary-color); font-weight: 500; margin-bottom: 0.6rem; }
+.sh-rank { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sh-decisions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.35rem; }
+.sh-decisions form { margin: 0; }
+.sh-reject summary { list-style: none; cursor: pointer; }
+.sh-reject summary::-webkit-details-marker { display: none; }
+.sh-reject[open] summary { background: #FEE2E2; }
+.sh-reject-confirm {
+  margin-top: 0.4rem; padding: 0.6rem 0.75rem; background: #FEF2F2; border: 1px solid #FECACA;
+  border-radius: 8px; max-width: 16rem;
+}
+.sh-pager { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; color: var(--bs-secondary-color); }
+.sh-review { max-width: 60rem; }
+.sh-advice { margin: 1.5rem 0 0; font-size: 0.9rem; color: var(--bs-secondary-color); }
+
+/* AI interview questions and resume feedback (step 6). Teal stays on AI output only; every
+   text/background pair here is at least 4.5:1 (white on #0F766E is 5.5:1). */
+.sh-ai-sub {
+  margin-top: 1.75rem; padding: 1rem 1.25rem; background: #FFFFFF;
+  border: 1px solid #99F6E4; border-left: 5px solid var(--sh-ai); border-radius: 10px;
+}
+.sh-ai-sub > .sh-section-heading:first-child { margin-top: 0; }
+.btn-ai {
+  --bs-btn-color: #fff; --bs-btn-bg: #0F766E; --bs-btn-border-color: #0F766E;
+  --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #115E59; --bs-btn-hover-border-color: #115E59;
+  --bs-btn-active-color: #fff; --bs-btn-active-bg: #134E4A; --bs-btn-active-border-color: #134E4A;
+  --bs-btn-disabled-color: #fff; --bs-btn-disabled-bg: #0F766E; --bs-btn-disabled-border-color: #0F766E;
+  --bs-btn-focus-shadow-rgb: 15, 118, 110;
+  font-weight: 600;
+}
+.sh-ai-tabs { border-bottom-color: #99F6E4; }
+.sh-ai-tabs .nav-link { color: #115E59; font-weight: 600; }
+.sh-ai-tabs .nav-link:hover { color: #134E4A; border-color: #CCFBF1 #CCFBF1 #99F6E4; }
+.sh-ai-tabs .nav-link.active { color: #115E59; background: #F0FDFA; border-color: #99F6E4 #99F6E4 #F0FDFA; }
+.sh-ai-tab-content { padding: 1rem 0 0.25rem; }
+.sh-questions { padding-left: 1.3rem; margin: 0 0 0.75rem; max-width: 46rem; }
+.sh-questions li { margin-bottom: 0.7rem; overflow-wrap: anywhere; }
+.sh-tips { padding-left: 1.3rem; margin: 0 0 0.5rem; max-width: 46rem; }
+.sh-tips li { margin-bottom: 0.9rem; overflow-wrap: anywhere; }
+.sh-tip-title { display: block; font-weight: 600; color: #115E59; }

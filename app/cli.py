@@ -153,6 +153,9 @@ def test_ai_command():
 
 
 def init_app(app):
+    from app.demo_applications import seed_demo_applications_command  # imports this module, so import late
+
+    app.cli.add_command(seed_demo_applications_command)
     app.cli.add_command(init_db_command)
     app.cli.add_command(seed_demo_command)
     app.cli.add_command(test_ai_command)

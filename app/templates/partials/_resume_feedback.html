@@ -1,0 +1,32 @@
+{# Applicant "How to improve your resume" card (step 6). Expects: application, feedback (feedback_service.card_view).
+   Included only inside the "analysis done" branch. Recruiters never get this partial.
+   All text is escaped by Jinja (autoescape), nothing is marked safe. #}
+<section class="sh-ai-sub" id="resume-tips" aria-labelledby="tips-heading">
+  <h3 class="sh-section-heading" id="tips-heading">How to improve your resume <span class="sh-ai-label">AI-generated</span></h3>
+
+  {% if feedback and feedback.state == 'ready' %}
+    {% if feedback.summary %}<p class="sh-explanation">{{ feedback.summary }}</p>{% endif %}
+    <ol class="sh-tips">
+      {% for tip in feedback.tips %}
+        <li><span class="sh-tip-title">{{ tip.title }}</span>{{ tip.detail }}</li>
+      {% endfor %}
+    </ol>
+
+  {% elif feedback and feedback.state == 'generating' %}
+    <p class="mb-0" role="status">Your tips are being prepared. Reload this page in a moment.</p>
+
+  {% elif feedback and feedback.state == 'unavailable' %}
+    <p class="mb-0">Your tips are not available right now.</p>
+
+  {% else %}
+    <p class="mb-2"><strong>Tips are not ready.</strong> We could not prepare them automatically yet.</p>
+    <form method="post" action="{{ url_for('applicant.generate_feedback', application_id=application.application_id) }}"
+          data-busy-form data-busy-text="Generating tips, this can take up to 30 seconds">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-ai">Generate tips</button>
+      <span class="visually-hidden" role="status" aria-live="polite" data-busy-live></span>
+    </form>
+  {% endif %}
+
+  <p class="sh-ai-notice">AI-generated advice. Only add things that are true about you, and check every tip yourself.</p>
+</section>
