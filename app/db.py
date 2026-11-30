@@ -32,6 +32,7 @@ def close_db(exc=None):
 # (table, column, definition)
 _ADDED_COLUMNS = [
     ("applications", "resume_original_name", "TEXT"),
+    ("email_logs", "error_message", "TEXT"),
 ]
 
 

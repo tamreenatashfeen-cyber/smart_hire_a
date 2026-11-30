@@ -2,6 +2,7 @@ from flask import (abort, current_app, flash, g, make_response, redirect,
                    render_template, request, url_for)
 
 from app.blueprints.applicant import bp
+from app.services import email_service
 from app.services import (application_service, feedback_service, job_service,
                           processing_service, resume_parser, screening_service)
 from app.utils.validators import UploadError
@@ -69,6 +70,8 @@ def apply(job_id):
     # The application is committed, so the analysis can start now (step 4). It runs in
     # the background and never raises; the applicant is redirected as in step 3.
     processing_service.start(current_app._get_current_object(), result.application_id)
+    # Step 7: "received" email. Never raises, never blocks the redirect.
+    email_service.notify_application_received(current_app._get_current_object(), result.application_id)
 
     flash("Application submitted", "success")
     if result.truncated:

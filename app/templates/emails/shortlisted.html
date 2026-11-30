@@ -1,0 +1,7 @@
+{% extends "emails/base.html" %}
+{% block content %}
+<p style="margin:0 0 14px 0;color:#1E293B;">Hello {{ name }},</p>
+<p style="margin:0 0 14px 0;color:#1E293B;">Good news about your application for <strong>{{ job_title }}</strong>: the recruiter has shortlisted it.</p>
+<p style="margin:0 0 14px 0;color:#1E293B;">Status: <strong>Shortlisted</strong></p>
+<p style="margin:0;color:#1E293B;">The recruiter may contact you with the next steps.</p>
+{% endblock %}

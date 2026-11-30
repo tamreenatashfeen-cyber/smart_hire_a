@@ -10,7 +10,7 @@ from werkzeug.security import generate_password_hash
 
 from app import db
 from app.repositories import jobs, users
-from app.services import ai_client
+from app.services import ai_client, email_service
 from app.utils.skills import join_skills, parse_skills
 
 DEMO_PASSWORD = "SmartHire#2026"
@@ -152,6 +152,32 @@ def test_ai_command():
         raise click.ClickException("No provider answered. Check the keys in .env and the model names.")
 
 
+@click.command("send-daily-summary")
+@click.option("--hours", default=24, show_default=True, type=click.IntRange(1, 720),
+              help="Look back this many hours for new applications.")
+@with_appcontext
+def send_daily_summary_command(hours):
+    """Send the daily summary now (manual trigger for a demo). Ignores EMAIL_AUTO_SEND."""
+    result = email_service.send_daily_summaries(since_hours=hours)
+    message = f"{result.sent} recruiter(s) emailed (last {hours} hours; {result.recruiters} had new applications)."
+    if result.failed:
+        message += f" {result.failed} failed: see the email_logs table."
+    click.echo(message)
+    if current_app.config.get("EMAIL_BACKEND") == "file":
+        click.echo(f"EMAIL_BACKEND=file: the emails are files in {current_app.config['MAIL_OUTBOX_FOLDER']}")
+
+
+@click.command("test-email")
+@click.argument("recipient")
+@with_appcontext
+def test_email_command(recipient):
+    """Send one plain test message through the configured backend. Writes no email_logs row."""
+    ok, reason = email_service.send_test_email(recipient)
+    if not ok:
+        raise click.ClickException(reason)
+    click.echo(f"OK (EMAIL_BACKEND={current_app.config.get('EMAIL_BACKEND')})")
+
+
 def init_app(app):
     from app.demo_applications import seed_demo_applications_command  # imports this module, so import late
 
@@ -159,3 +185,5 @@ def init_app(app):
     app.cli.add_command(init_db_command)
     app.cli.add_command(seed_demo_command)
     app.cli.add_command(test_ai_command)
+    app.cli.add_command(send_daily_summary_command)
+    app.cli.add_command(test_email_command)

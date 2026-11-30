@@ -46,6 +46,9 @@ def create_app(config_name=None, test_config=None):
         from app.services import processing_service
         processing_service.recover_interrupted()
 
+    from app import scheduler  # step 7: daily summary job (starts once, never in tests)
+    scheduler.start_scheduler(app)
+
     return app
 
 

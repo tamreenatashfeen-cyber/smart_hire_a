@@ -1,0 +1,24 @@
+{% extends "emails/base.html" %}
+{% block content %}
+<p style="margin:0 0 14px 0;color:#1E293B;">Hello {{ name }},</p>
+<p style="margin:0 0 14px 0;color:#1E293B;"><strong>{{ total }} new application(s)</strong> in the last {{ hours }} hours.</p>
+<p style="margin:0 0 6px 0;color:#1E293B;"><strong>New applications per job</strong></p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E2E8F0;margin:0 0 16px 0;">
+{% for job in jobs %}
+<tr><td style="padding:8px 12px;border-bottom:1px solid #E2E8F0;color:#1E293B;background-color:#FFFFFF;">{{ job.title }}<br><span style="font-size:13px;color:#475569;">Ranked list: log in, My Jobs &gt; View applicants ({{ job.path }})</span></td>
+<td align="right" style="padding:8px 12px;border-bottom:1px solid #E2E8F0;color:#1E293B;background-color:#FFFFFF;font-weight:bold;">{{ job.count }}</td></tr>
+{% endfor %}
+</table>
+<p style="margin:0 0 6px 0;color:#1E293B;"><strong>Top scores among the analysed new applications</strong></p>
+{% if top %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E2E8F0;margin:0 0 16px 0;">
+{% for row in top %}
+<tr><td style="padding:8px 12px;border-bottom:1px solid #E2E8F0;color:#1E293B;background-color:#FFFFFF;">{{ loop.index }}. {{ row.name }}</td>
+<td align="right" style="padding:8px 12px;border-bottom:1px solid #E2E8F0;color:#1E293B;background-color:#FFFFFF;font-weight:bold;">{{ row.score }}/100</td></tr>
+{% endfor %}
+</table>
+{% else %}
+<p style="margin:0 0 16px 0;color:#1E293B;">None of the new applications has been analysed yet.</p>
+{% endif %}
+<p style="margin:0;color:#475569;font-size:14px;">Scores are advice only. You decide who to shortlist.</p>
+{% endblock %}

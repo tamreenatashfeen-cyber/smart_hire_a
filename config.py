@@ -94,6 +94,22 @@ class Config:
     AI_AUTO_START = _env_bool("AI_AUTO_START", True)
     AI_RUN_SYNC = _env_bool("AI_RUN_SYNC", False)
 
+    # --- Email notifications and the daily summary (step 7) -------------------
+    EMAIL_BACKEND = _env_text("EMAIL_BACKEND", "file").lower()   # file | smtp
+    MAIL_OUTBOX_FOLDER = _env_text("MAIL_OUTBOX_FOLDER") or str(INSTANCE_DIR / "outbox")
+    MAIL_SERVER = _env_text("MAIL_SERVER", "smtp.gmail.com")
+    MAIL_PORT = _env_number("MAIL_PORT", 587, int, 1)
+    MAIL_USE_TLS = _env_bool("MAIL_USE_TLS", True)
+    MAIL_USERNAME = _env_text("MAIL_USERNAME")
+    MAIL_APP_PASSWORD = _env_text("MAIL_APP_PASSWORD")
+    MAIL_FROM_NAME = _env_text("MAIL_FROM_NAME", "SmartHire")
+    MAIL_TIMEOUT_SECONDS = _env_number("MAIL_TIMEOUT_SECONDS", 15, float, 1)
+    EMAIL_AUTO_SEND = _env_bool("EMAIL_AUTO_SEND", True)
+    EMAIL_RUN_SYNC = _env_bool("EMAIL_RUN_SYNC", False)
+    SCHEDULER_ENABLED = _env_bool("SCHEDULER_ENABLED", True)
+    DAILY_SUMMARY_HOUR = _env_number("DAILY_SUMMARY_HOUR", 8, int, 0)
+    SCHEDULER_TIMEZONE = _env_text("SCHEDULER_TIMEZONE", "Asia/Karachi")
+
 
 class DevelopmentConfig(Config):
     DEBUG = True
@@ -116,6 +132,13 @@ class TestingConfig(Config):
     AI_PROVIDER = "mock"
     GEMINI_API_KEY = ""
     GROQ_API_KEY = ""
+    # Step 7: tests send nothing, never use .env mail settings, never start the scheduler.
+    EMAIL_BACKEND = "file"
+    MAIL_USERNAME = ""
+    MAIL_APP_PASSWORD = ""
+    EMAIL_AUTO_SEND = False
+    EMAIL_RUN_SYNC = False
+    SCHEDULER_ENABLED = False
 
 
 config_by_name = {

@@ -1,0 +1,7 @@
+{% extends "emails/base.html" %}
+{% block content %}
+<p style="margin:0 0 14px 0;color:#1E293B;">Hello {{ name }},</p>
+<p style="margin:0 0 14px 0;color:#1E293B;">Thank you for your interest in <strong>{{ job_title }}</strong> and for the time you put into applying. After review, the recruiter has decided not to continue with your application for this role.</p>
+<p style="margin:0 0 14px 0;color:#1E293B;">Status: <strong>Not selected for this role</strong></p>
+<p style="margin:0;color:#1E293B;">We wish you every success.</p>
+{% endblock %}

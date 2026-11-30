@@ -1,7 +1,7 @@
 from flask import abort, current_app, flash, g, redirect, render_template, request, url_for
 
 from app.blueprints.recruiter import bp
-from app.services import interview_service, job_service, review_service
+from app.services import email_service, interview_service, job_service, review_service
 
 
 @bp.route("/dashboard")
@@ -155,12 +155,15 @@ def job_application_status(application_id):
     new_status = request.form.get("status", "")
     if new_status not in review_service.DECISIONS:
         abort(400, description="Choose Shortlist, Hold, Reject or Undo.")
+    old_status = email_service.status_of(application_id)  # step 7: to tell whether the status changed
     decision = review_service.set_decision(application_id, g.user["user_id"], new_status)
     if decision is None:
         abort(404)
 
-    # Step 7 sends the "shortlisted" and "rejected" emails to the applicant from here.
-    # Nothing is sent in step 5.
+    # Step 7: email the applicant only when the status really changed to shortlisted or rejected
+    # (at most once per type). Never raises, so the decision above is always kept.
+    email_service.notify_status_changed(
+        current_app._get_current_object(), application_id, old_status, decision.status)
 
     flash(decision.message, "success" if decision.status == "shortlisted" else "info")
     fallback = url_for("recruiter.job_applicants", job_id=decision.job_id)

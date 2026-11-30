@@ -4,3 +4,4 @@ python-dotenv>=1.0
 # that file type; uploads then show "not available on this server".
 PyMuPDF>=1.24,<2
 python-docx>=1.1,<2
+APScheduler>=3.11,<4

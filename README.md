@@ -243,3 +243,44 @@ the resume, passes the same validators) and `mock_fail` (always fails, to demo t
 5. Refresh the page: the same questions, no new generation. Press **Hold**: the questions stay visible.
 
 Run the tests: `python -m unittest discover -s tests -t .`
+
+## Step 7: email notifications and the daily summary
+
+Emails are sent only because an applicant applied or a recruiter clicked. The AI never sends or decides anything.
+
+| Email | To | When | Content |
+|---|---|---|---|
+| `received` | applicant | right after a successful apply | thanks, job title, "we will let you know". No score |
+| `shortlisted` | applicant | status CHANGES to Shortlisted | the recruiter shortlisted it, may contact you. No score |
+| `rejected` | applicant | status CHANGES to Rejected | polite, short, no reasons, no score, no AI wording |
+| `daily_summary` | recruiter | once a day, and only if there were new applications | counts per job, total, top 3 scores (name and score), path to the ranked list |
+
+Moving to On hold or Pending sends nothing. Each type is sent **at most once per application** (an earlier `sent` row in `email_logs` blocks a repeat; a failed attempt does not).
+
+**`.env` keys** (all optional; safe defaults)
+
+| Key | Default | Meaning |
+|---|---|---|
+| `EMAIL_BACKEND` | `file` | `file` writes each email as `.html` + `.txt` in the outbox (nothing is sent); `smtp` really sends |
+| `MAIL_OUTBOX_FOLDER` | `instance/outbox` | where file mode writes (generated names) |
+| `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USE_TLS` | `smtp.gmail.com`, `587`, `true` | SMTP with STARTTLS (port 465 uses implicit TLS) |
+| `MAIL_USERNAME`, `MAIL_APP_PASSWORD` | empty | the sender account and its **app password** (never your normal password) |
+| `MAIL_FROM_NAME`, `MAIL_TIMEOUT_SECONDS` | `SmartHire`, `15` | display name, network timeout |
+| `EMAIL_AUTO_SEND` | `true` | `false` = nothing is sent automatically (tests use this) |
+| `EMAIL_RUN_SYNC` | `false` | send inside the request instead of a background thread (tests use this) |
+| `SCHEDULER_ENABLED`, `DAILY_SUMMARY_HOUR`, `SCHEDULER_TIMEZONE` | `true`, `8`, `Asia/Karachi` | the daily job: hour (0-23) in that IANA time zone |
+
+With `EMAIL_BACKEND=smtp` and no credentials the app does not crash: it logs "email is not configured", writes a `failed` row in `email_logs` and carries on. Every attempt is logged in `email_logs` (type, subject, sent/failed, a short safe `error_message`); message bodies and passwords are never stored.
+
+**Commands**
+
+```bash
+flask --app run send-daily-summary [--hours N]   # send the summary now (demo); prints how many recruiters were emailed
+flask --app run test-email you@example.com       # one plain test message; prints OK or a short safe reason; no log row
+```
+
+**File mode:** open the newest `.html` file in `instance/outbox/` in a browser to see the email; the `.txt` file next to it is the plain-text version.
+
+**Scheduler note:** the daily job runs inside the web server process, so it **only fires while the app is running**. It starts once (not in tests, not when `SCHEDULER_ENABLED=false`, not in the debug reloader's parent process). A run missed while the app was off is not replayed after one hour; use `send-daily-summary` instead. Run one server process only.
+
+**Schema change:** `email_logs.error_message TEXT` (nullable, added to old databases automatically at start). New dependency: APScheduler 3.x.

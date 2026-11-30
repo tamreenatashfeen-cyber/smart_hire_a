@@ -98,6 +98,7 @@ CREATE TABLE IF NOT EXISTS email_logs (
                    CHECK (email_type IN ('received', 'shortlisted', 'rejected', 'daily_summary')),
     subject        TEXT NOT NULL,
     status         TEXT NOT NULL CHECK (status IN ('sent', 'failed')),
+    error_message  TEXT,        -- short safe reason when status is 'failed' (step 7); never a password or message text
     sent_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
