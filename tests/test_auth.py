@@ -177,6 +177,14 @@ class AccessControlTests(AppTestCase):
         r = self.client.get("/recruiter/dashboard")
         self.assertIn("Access denied", r.get_data(as_text=True))
 
+    def test_security_headers_are_present(self):
+        r = self.client.get("/")
+        self.assertEqual(r.headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(r.headers["X-Frame-Options"], "DENY")
+        self.assertIn("strict-origin-when-cross-origin", r.headers["Referrer-Policy"])
+        self.assertIn("default-src 'self'", r.headers["Content-Security-Policy"])
+        self.assertIn("geolocation=()", r.headers["Permissions-Policy"])
+
 
 class CsrfTests(AppTestCase):
     csrf = True

@@ -8,3 +8,6 @@ venv/
 *.db
 *.db-wal
 *.db-shm
+instance/outbox/
+uploads/
+resumes/

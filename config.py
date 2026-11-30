@@ -50,11 +50,11 @@ class Config:
     # Resume size limit (NFR-04). The request limit is 1 MB higher so that
     # multipart overhead never rejects a file that is exactly at the limit;
     # the exact check happens in the upload validator.
-    MAX_UPLOAD_MB = int(os.environ.get("MAX_UPLOAD_MB", "5"))
+    MAX_UPLOAD_MB = _env_number("MAX_UPLOAD_MB", 5, int, 1)
     MAX_CONTENT_LENGTH = (MAX_UPLOAD_MB + 1) * 1024 * 1024
 
     # Sessions end after this many minutes without activity (NFR-02).
-    SESSION_IDLE_MINUTES = int(os.environ.get("SESSION_IDLE_MINUTES", "30"))
+    SESSION_IDLE_MINUTES = _env_number("SESSION_IDLE_MINUTES", 30, int, 1)
     PERMANENT_SESSION_LIFETIME = timedelta(minutes=SESSION_IDLE_MINUTES)
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
