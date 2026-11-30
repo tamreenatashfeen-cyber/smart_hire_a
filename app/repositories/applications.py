@@ -55,6 +55,90 @@ def get_for_applicant_job(job_id, applicant_id):
     ).fetchone()
 
 
+def _recruiter_applicant_query(recruiter_id, job_id, status, search, min_score=None):
+    joins = (
+        " FROM applications a "
+        "JOIN jobs j ON j.job_id = a.job_id "
+        "JOIN users u ON u.user_id = a.applicant_id "
+        "LEFT JOIN parsed_resumes p ON p.application_id = a.application_id "
+        "LEFT JOIN match_results m ON m.application_id = a.application_id "
+    )
+    conditions = ["j.recruiter_id = ?"]
+    params = [recruiter_id]
+    if job_id is not None:
+        conditions.append("a.job_id = ?")
+        params.append(job_id)
+    if status:
+        conditions.append("a.status = ?")
+        params.append(status)
+    if search:
+        conditions.append(
+            "(u.full_name LIKE ? OR p.full_name LIKE ? OR u.email LIKE ? OR j.title LIKE ?)"
+        )
+        term = f"%{search}%"
+        params.extend([term, term, term, term])
+    if min_score is not None:
+        conditions.append(
+            "a.processing_status = 'done' AND m.match_score IS NOT NULL AND m.match_score >= ?"
+        )
+        params.append(min_score)
+    return joins, " WHERE " + " AND ".join(conditions), params
+
+
+def count_for_recruiter(recruiter_id, job_id=None, status=None, search="", min_score=None):
+    joins, where, params = _recruiter_applicant_query(
+        recruiter_id, job_id, status, search, min_score
+    )
+    row = get_db().execute("SELECT COUNT(a.application_id)" + joins + where, params).fetchone()
+    return row[0]
+
+
+def list_for_recruiter(
+    recruiter_id, job_id=None, status=None, search="", sort="newest", limit=25, offset=0,
+    min_score=None,
+):
+    order_by = {
+        "newest": "a.applied_at DESC, a.application_id DESC",
+        "oldest": "a.applied_at ASC, a.application_id ASC",
+        "score_desc": (
+            "CASE WHEN a.processing_status = 'done' AND m.match_score IS NOT NULL "
+            "THEN 0 ELSE 1 END, m.match_score DESC, a.applied_at DESC, a.application_id DESC"
+        ),
+        "score_asc": (
+            "CASE WHEN a.processing_status = 'done' AND m.match_score IS NOT NULL "
+            "THEN 0 ELSE 1 END, m.match_score ASC, a.applied_at DESC, a.application_id DESC"
+        ),
+    }.get(sort, "a.applied_at DESC, a.application_id DESC")
+    joins, where, params = _recruiter_applicant_query(
+        recruiter_id, job_id, status, search, min_score
+    )
+    return get_db().execute(
+        "SELECT a.application_id, a.job_id, a.status, a.processing_status, a.applied_at, "
+        "       j.title AS job_title, u.full_name AS account_name, u.email AS account_email, "
+        "       p.full_name AS parsed_name, p.experience_years, m.match_score "
+        + joins + where
+        + f" ORDER BY {order_by} LIMIT ? OFFSET ?",
+        (*params, limit, offset),
+    ).fetchall()
+
+
+def recruiter_report_summary(recruiter_id, job_id=None, status=None, min_score=None):
+    joins, where, params = _recruiter_applicant_query(
+        recruiter_id, job_id, status, "", min_score
+    )
+    return get_db().execute(
+        "SELECT COUNT(a.application_id) AS applicants, "
+        "       COALESCE(SUM(CASE WHEN a.processing_status = 'done' "
+        "           AND m.match_score IS NOT NULL THEN 1 ELSE 0 END), 0) AS analysed, "
+        "       AVG(CASE WHEN a.processing_status = 'done' "
+        "           AND m.match_score IS NOT NULL THEN m.match_score END) AS average_score, "
+        "       COALESCE(SUM(CASE WHEN a.status = 'shortlisted' THEN 1 ELSE 0 END), 0) "
+        "           AS shortlisted "
+        + joins + where,
+        params,
+    ).fetchone()
+
+
 def list_for_applicant(applicant_id):
     # LEFT JOIN so an odd row without a job cannot crash the page.
     return get_db().execute(

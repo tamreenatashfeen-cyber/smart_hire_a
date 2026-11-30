@@ -67,3 +67,22 @@ def score_buckets(recruiter_id):
         "GROUP BY bucket",
         (recruiter_id,),
     ).fetchall()
+
+
+def score_distribution(recruiter_id):
+    """Five count buckets for the recruiter dashboard's score distribution chart."""
+    return get_db().execute(
+        "SELECT CASE "
+        "         WHEN m.match_score BETWEEN 0 AND 20 THEN 0 "
+        "         WHEN m.match_score BETWEEN 21 AND 40 THEN 1 "
+        "         WHEN m.match_score BETWEEN 41 AND 60 THEN 2 "
+        "         WHEN m.match_score BETWEEN 61 AND 80 THEN 3 "
+        "         WHEN m.match_score BETWEEN 81 AND 100 THEN 4 "
+        "       END AS bucket, COUNT(*) AS n "
+        "FROM applications a "
+        "JOIN jobs j ON j.job_id = a.job_id "
+        "JOIN match_results m ON m.application_id = a.application_id "
+        f"WHERE j.recruiter_id = ? AND {_ANALYSED} "
+        "GROUP BY bucket",
+        (recruiter_id,),
+    ).fetchall()

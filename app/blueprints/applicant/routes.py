@@ -11,7 +11,58 @@ from app.utils.validators import UploadError
 @bp.route("/jobs")
 def jobs():
     open_jobs, q = job_service.search_open_jobs(request.args.get("q"))
-    return render_template("applicant/jobs.html", jobs=open_jobs, q=q)
+    requested_job_id = request.args.get("job_id", type=int)
+    selected_job = next(
+        (job for job in open_jobs if job["job_id"] == requested_job_id), None
+    )
+    if selected_job is None and open_jobs:
+        selected_job = open_jobs[0]
+
+    application = None
+    refreshing = False
+    if selected_job is not None:
+        application_row = next(
+            (
+                row for row in application_service.list_for_applicant(g.user["user_id"])
+                if row["job_id"] == selected_job["job_id"]
+            ),
+            None,
+        )
+        if application_row is not None:
+            application = dict(application_row)
+            state = processing_service.analysis_state(
+                application["processing_status"],
+                application["applied_at"],
+                current_app.config["AI_QUEUE_STALE_MINUTES"],
+            )
+            result = None
+            feedback = None
+            if state == "done":
+                result = screening_service.load_result_view(
+                    application["application_id"], g.user["user_id"]
+                )
+                if result is not None:
+                    feedback = feedback_service.card_view(application["application_id"])
+            application.update(
+                analysis_state=state,
+                result=result,
+                score=result["score"] if result else None,
+                matched_skills=result["strengths"] if result else [],
+                missing_skills=result["missing_skills"] if result else [],
+                resume_feedback=feedback,
+            )
+            refreshing = state == "working"
+
+    html = render_template(
+        "applicant/jobs.html",
+        jobs=open_jobs,
+        q=q,
+        selected_job=selected_job,
+        application=application,
+        max_mb=current_app.config["MAX_UPLOAD_MB"],
+        refreshing=refreshing,
+    )
+    return _with_refresh(html, refreshing)
 
 
 def _render_job_page(job, error=None, status=200):
@@ -76,7 +127,7 @@ def apply(job_id):
     flash("Application submitted", "success")
     if result.truncated:
         flash("Your resume is very long, so only the first part will be used.", "info")
-    return redirect(url_for("applicant.applications"))
+    return redirect(url_for("applicant.jobs", job_id=job_id))
 
 
 def _with_refresh(html, refresh):

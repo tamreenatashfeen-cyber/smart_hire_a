@@ -6,42 +6,144 @@
   <p>Positions you can apply for</p>
 </header>
 
-<div class="sh-job-column">
-  <form method="get" action="{{ url_for('applicant.jobs') }}" role="search" class="sh-search mb-3">
-    <label class="visually-hidden" for="q">Search jobs</label>
-    <input class="form-control" type="search" id="q" name="q" value="{{ q }}" maxlength="100"
-           placeholder="Search by title, skill or keyword">
-    <button type="submit" class="btn btn-primary">Search</button>
-  </form>
+<div class="sh-jobs-dashboard">
+  <section class="sh-jobs-left" aria-labelledby="open-jobs-heading">
+    <h2 class="sh-dashboard-heading" id="open-jobs-heading">Open Jobs</h2>
+    <form method="get" action="{{ url_for('applicant.jobs') }}" role="search" class="sh-search mb-3">
+      <label class="visually-hidden" for="q">Search jobs</label>
+      <input class="form-control" type="search" id="q" name="q" value="{{ q }}" maxlength="100"
+             placeholder="Search by title, skill or keyword">
+      <button type="submit" class="btn btn-primary">Search</button>
+    </form>
 
-  <p class="text-body-secondary mb-3" role="status">
-    {{ jobs|length }} open job{{ 's' if jobs|length != 1 }}{% if q %} matching "{{ q }}"{% endif %}
-    {% if q %}<a class="ms-2" href="{{ url_for('applicant.jobs') }}">Clear search</a>{% endif %}
-  </p>
+    <p class="text-body-secondary mb-3" role="status">
+      {{ jobs|length }} open job{{ 's' if jobs|length != 1 }}{% if q %} matching "{{ q }}"{% endif %}
+      {% if q %}<a class="ms-2" href="{{ url_for('applicant.jobs') }}">Clear search</a>{% endif %}
+    </p>
 
-  {% if not jobs %}
-    <section class="sh-card empty-state">
-      {% if q %}
-        <h2>No jobs match "{{ q }}"</h2>
-        <p class="mb-3">Try fewer or different words.</p>
-        <a class="btn btn-outline-primary" href="{{ url_for('applicant.jobs') }}">Clear search</a>
+    {% if not jobs %}
+      <section class="sh-card empty-state">
+        {% if q %}
+          <h3>No jobs match "{{ q }}"</h3>
+          <p class="mb-3">Try fewer or different words.</p>
+          <a class="btn btn-outline-primary" href="{{ url_for('applicant.jobs') }}">Clear search</a>
+        {% else %}
+          <h3>No open jobs right now. Check back soon.</h3>
+        {% endif %}
+      </section>
+    {% else %}
+      <ul class="sh-job-list">
+        {% for job in jobs %}
+        <li class="sh-card sh-job-card{% if selected_job and selected_job.job_id == job.job_id %} is-active{% endif %}">
+          <h3 class="sh-job-title">
+            <a class="stretched-link" href="{{ url_for('applicant.jobs', job_id=job.job_id, q=q or None) }}"
+               {% if selected_job and selected_job.job_id == job.job_id %}aria-current="page"{% endif %}>
+              {{ job.title }}
+            </a>
+          </h3>
+          <p class="sh-job-sub">Posted by {{ job.recruiter_name }} · {{ job.min_experience|experience_label }}</p>
+          {% set skills = job.required_skills|skill_list %}{% include "partials/_skill_chips.html" %}
+          <p class="sh-job-date">Posted {{ job.created_at|date_short }}</p>
+        </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    {% if selected_job %}
+      <section class="sh-apply-card" aria-labelledby="apply-heading">
+        <h2 class="sh-dashboard-heading" id="apply-heading">Apply for: {{ selected_job.title }}</h2>
+        {% if application %}
+          <p class="mb-2">Your resume has been received for this job.</p>
+          <a class="btn btn-outline-primary" href="{{ url_for('applicant.application_detail', application_id=application.application_id) }}">
+            View your application
+          </a>
+        {% else %}
+          <form id="apply-form" method="post" enctype="multipart/form-data"
+                action="{{ url_for('applicant.apply', job_id=selected_job.job_id) }}"
+                data-max-bytes="{{ max_mb * 1024 * 1024 }}" data-max-mb="{{ max_mb }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="sh-dropzone" for="resume" id="resume-dropzone">
+              <input type="file" id="resume" name="resume" accept=".pdf,.docx" required
+                     aria-describedby="resume-hint resume-error">
+              <span class="sh-dropzone-copy">
+                <strong>Drop your resume here or browse files</strong>
+                <span id="resume-hint">PDF or DOCX, up to {{ max_mb }} MB</span>
+                <span id="resume-file-name" class="sh-file-name">No file selected</span>
+              </span>
+            </label>
+            <div class="invalid-feedback" id="resume-error" role="alert"></div>
+            <button type="submit" class="btn btn-primary w-100 mt-3" id="apply-submit">Submit application</button>
+          </form>
+        {% endif %}
+      </section>
+    {% endif %}
+  </section>
+
+  <section class="sh-feedback-column" aria-labelledby="feedback-heading">
+    <h2 class="sh-dashboard-heading" id="feedback-heading">AI Resume Feedback</h2>
+    <article class="sh-feedback-card" aria-live="polite">
+      {% if application and application.result %}
+        <div class="sh-feedback-summary">
+          {% set score = application.score %}
+          {% include "partials/_score_ring.html" %}
+          <div class="sh-feedback-title">
+            <p class="sh-score-band mb-2">{% include "partials/_match_band.html" %}</p>
+            <p class="mb-2">for <strong>{{ selected_job.title }}</strong></p>
+            {% if application.status == 'pending' %}
+              <span class="sh-status-pill sh-status-received">Application received</span>
+            {% else %}
+              <span class="badge-status badge-status-{{ application.status }}">{{ application.status|replace('_', ' ')|title }}</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <h3 class="sh-feedback-section-title">Strengths</h3>
+        {% if application.matched_skills %}
+          {% set skills = application.matched_skills %}
+          {% set chip_class = 'sh-chip-strength' %}
+          {% include "partials/_skill_chips.html" %}
+        {% else %}
+          <p class="text-body-secondary">No specific strengths were found.</p>
+        {% endif %}
+
+        <h3 class="sh-feedback-section-title">Missing skills</h3>
+        {% if application.missing_skills %}
+          {% set skills = application.missing_skills %}
+          {% set chip_class = 'sh-chip-missing' %}
+          {% include "partials/_skill_chips.html" %}
+        {% else %}
+          <p class="text-body-secondary">No required skills are missing from your resume.</p>
+        {% endif %}
+
+        {% set feedback = application.resume_feedback %}
+        {% include "partials/_resume_feedback.html" %}
+      {% elif application and application.analysis_state in ('working', 'slow') %}
+        <h3 class="sh-feedback-empty-title">Your resume is being analysed</h3>
+        <p class="mb-0">Your application is saved. Match feedback will appear here when the analysis is complete.</p>
+      {% elif application and application.analysis_state in ('failed', 'stalled') %}
+        <h3 class="sh-feedback-empty-title">Feedback is not available yet</h3>
+        <p class="mb-3">Your application was received, but we couldn't analyse your resume.</p>
+        <form method="post" action="{{ url_for('applicant.reprocess', application_id=application.application_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-primary">Try analysis again</button>
+        </form>
+      {% elif selected_job and not application %}
+        <div class="sh-feedback-empty">
+          <h3 class="sh-feedback-empty-title">Your resume match will appear here</h3>
+          <p class="mb-0">Upload your resume for <strong>{{ selected_job.title }}</strong> on the left to get AI-powered feedback.</p>
+        </div>
       {% else %}
-        <h2>No open jobs right now. Check back soon.</h2>
+        <div class="sh-feedback-empty">
+          <h3 class="sh-feedback-empty-title">Select an open job</h3>
+          <p class="mb-0">Choose a job on the left to see its resume feedback.</p>
+        </div>
       {% endif %}
-    </section>
-  {% else %}
-    <ul class="sh-job-list">
-      {% for job in jobs %}
-      <li class="sh-card sh-job-card">
-        <h2 class="sh-job-title">
-          <a class="stretched-link" href="{{ url_for('applicant.job_detail', job_id=job.job_id) }}">{{ job.title }}</a>
-        </h2>
-        <p class="sh-job-sub">{{ job.recruiter_name }} · {{ job.min_experience|experience_label }}</p>
-        {% set skills = job.required_skills|skill_list %}{% include "partials/_skill_chips.html" %}
-        <p class="sh-job-date">Posted {{ job.created_at|date_short }}</p>
-      </li>
-      {% endfor %}
-    </ul>
-  {% endif %}
+    </article>
+  </section>
 </div>
+{% endblock %}
+
+{% block scripts %}
+  {% if selected_job and not application %}<script src="{{ url_for('static', filename='js/apply.js') }}" defer></script>{% endif %}
+  <script src="{{ url_for('static', filename='js/ai_busy.js') }}" defer></script>
 {% endblock %}

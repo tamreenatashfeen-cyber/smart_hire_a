@@ -1,4 +1,5 @@
 {% set ep = request.endpoint or '' %}
+{% set job_export = ep in ('recruiter.job_export_csv', 'recruiter.job_export_pdf') %}
 <nav class="navbar navbar-expand-md navbar-dark sh-navbar" aria-label="Main navigation">
   <div class="container-xl">
     <a class="navbar-brand sh-logo" href="{{ url_for('main.index') }}">Smart<span>Hire</span></a>
@@ -17,9 +18,19 @@
                  href="{{ url_for('recruiter.dashboard') }}">Dashboard</a>
             </li>
             <li class="nav-item">
-              <a class="nav-link {{ 'active' if ep.startswith('recruiter.job') }}"
-                 {% if ep.startswith('recruiter.job') %}aria-current="page"{% endif %}
+              <a class="nav-link {{ 'active' if ep.startswith('recruiter.job') and not job_export }}"
+                 {% if ep.startswith('recruiter.job') and not job_export %}aria-current="page"{% endif %}
                  href="{{ url_for('recruiter.jobs') }}">My Jobs</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {{ 'active' if ep == 'recruiter.all_applicants' }}"
+                 {% if ep == 'recruiter.all_applicants' %}aria-current="page"{% endif %}
+                 href="{{ url_for('recruiter.all_applicants') }}">Applicants</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {{ 'active' if ep.startswith('recruiter.reports') or job_export }}"
+                 {% if ep.startswith('recruiter.reports') or job_export %}aria-current="page"{% endif %}
+                 href="{{ url_for('recruiter.reports') }}">Reports</a>
             </li>
           {% else %}
             {% set browsing = ep in ('applicant.jobs', 'applicant.job_detail', 'applicant.apply') %}

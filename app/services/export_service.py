@@ -1,18 +1,19 @@
-"""Exports of one job's ranked list (step 8): the data, the CSV and the download file name.
-No Flask request object in here. The filter parsing and the query are the ranked page's own
-(review_service.parse_filters and review.list_for_job); nothing is re-implemented.
-The caller has already checked that the job belongs to the recruiter."""
+"""Applicant report data and exports for one job or all of a recruiter's jobs.
+No Flask request object in here. Per-job filter parsing and queries are shared with the ranked
+applicant list; recruiter-wide reports use the same validated status and score filters."""
 import csv
 import io
 import re
 import unicodedata
 from datetime import datetime, timezone
 
+from app.repositories import applications as applications_repo
 from app.repositories import review
-from app.services import review_service
-from app.services.analytics_service import band_for
+from app.services import application_service, review_service
+from app.services.analytics_service import band_for, format_average
 
 EXPORT_ROW_CAP = 5000          # most rows a single export contains
+REPORT_PREVIEW_LIMIT = 25
 NOT_ANALYSED = "Not analysed"
 CSV_HEADER = ("Rank", "Name", "Email", "Match score", "Experience (years)", "Status", "Applied date")
 _FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
@@ -73,6 +74,89 @@ def build_report(job, args, today=None):
     }
 
 
+def build_recruiter_report(recruiter_id, job, args, today=None, row_limit=EXPORT_ROW_CAP):
+    """Build a recruiter-scoped report for one job or all of the recruiter's jobs."""
+    parsed_filters, notes = review_service.parse_filters(args)
+    filters = {
+        key: parsed_filters[key]
+        for key in ("min_score", "status")
+        if key in parsed_filters
+    }
+    job_id = job["job_id"] if job is not None else None
+    stats = applications_repo.recruiter_report_summary(
+        recruiter_id,
+        job_id,
+        filters.get("status"),
+        filters.get("min_score"),
+    )
+    found = applications_repo.list_for_recruiter(
+        recruiter_id,
+        job_id=job_id,
+        status=filters.get("status"),
+        sort="score_desc",
+        limit=row_limit + 1,
+        min_score=filters.get("min_score"),
+    )
+    matching = stats["applicants"]
+    truncated = matching > row_limit
+    rows, rank = [], 0
+    for row in found[:row_limit]:
+        score = row["match_score"] if row["processing_status"] == "done" else None
+        if score is not None:
+            rank += 1
+        applied = row["applied_at"]
+        years = row["experience_years"]
+        rows.append({
+            "rank": rank if score is not None else None,
+            "application_id": row["application_id"],
+            "job_id": row["job_id"],
+            "name": review_service._display_name(row["parsed_name"], row["account_name"]),
+            "job_title": row["job_title"],
+            "email": row["account_email"],
+            "score": score,
+            "years": years if isinstance(years, (int, float)) else None,
+            "status": review_service.STATUS_LABELS.get(row["status"], row["status"]),
+            "status_key": row["status"],
+            "processing_status": row["processing_status"],
+            "processing_label": application_service.processing_label(row["processing_status"]),
+            "applied": applied[:10] if isinstance(applied, str) and _DATE.match(applied) else "",
+        })
+
+    descriptions = describe_filters(filters)
+    if job is not None:
+        descriptions.insert(0, f"Job: {job['title']}")
+    filter_args = {}
+    if job_id is not None:
+        filter_args["job_id"] = str(job_id)
+    if "min_score" in filters:
+        filter_args["min_score"] = str(filters["min_score"])
+    if "status" in filters:
+        filter_args["status"] = filters["status"]
+    return {
+        "job_title": job["title"] if job is not None else "All recruiter jobs",
+        "generated": today or datetime.now(timezone.utc).date(),
+        "filters": descriptions,
+        "filter_notes": notes,
+        "rows": rows,
+        "truncated": truncated,
+        "matching": matching,
+        "cap": row_limit,
+        "export_cap": EXPORT_ROW_CAP,
+        "include_job": job is None,
+        "summary": {
+            "applicants": matching,
+            "analysed": stats["analysed"],
+            "average_score": format_average(stats["average_score"]),
+            "shortlisted": stats["shortlisted"],
+        },
+        "job_id": job_id,
+        "min_score": filters.get("min_score", ""),
+        "status": filters.get("status", ""),
+        "status_labels": review_service.STATUS_LABELS,
+        "filter_args": filter_args,
+    }
+
+
 def cap_note(report):
     return (f"Note: only the first {report['cap']} of {report['matching']} matching applicants "
             "are included.")
@@ -92,9 +176,12 @@ def make_csv(report):
     module quotes any comma, quote or line break, so a name stays one cell."""
     buffer = io.StringIO(newline="")
     writer = csv.writer(buffer, lineterminator="\r\n")
-    writer.writerow(CSV_HEADER)
+    header = list(CSV_HEADER)
+    if report.get("include_job"):
+        header.insert(2, "Job title")
+    writer.writerow(header)
     for row in report["rows"]:
-        writer.writerow([
+        values = [
             "" if row["rank"] is None else row["rank"],
             csv_safe(row["name"]),
             csv_safe(row["email"]),
@@ -102,7 +189,10 @@ def make_csv(report):
             "" if row["years"] is None else f"{row['years']:g}",
             csv_safe(row["status"]),
             csv_safe(row["applied"]),
-        ])
+        ]
+        if report.get("include_job"):
+            values.insert(2, csv_safe(row["job_title"]))
+        writer.writerow(values)
     if report["truncated"]:
         writer.writerow([cap_note(report)])
     return buffer.getvalue().encode("utf-8-sig")

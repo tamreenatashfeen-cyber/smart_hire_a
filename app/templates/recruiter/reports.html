@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<header class="page-header">
+  <h1>Reports</h1>
+  <p>Applicant pool summaries and exports for your job postings</p>
+</header>
+
+<form method="get" action="{{ url_for('recruiter.reports') }}"
+      class="sh-filters sh-report-filters" aria-label="Filter report">
+  <div>
+    <label class="form-label" for="report-job">Job</label>
+    <select class="form-select" id="report-job" name="job_id">
+      <option value="">All jobs</option>
+      {% for job in jobs %}
+        <option value="{{ job.job_id }}" {{ 'selected' if report.job_id == job.job_id }}>
+          {{ job.title }}{% if job.status != 'open' %} (Closed){% endif %}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="form-label" for="report-score">Minimum match score</label>
+    <input class="form-control" id="report-score" type="number" name="min_score"
+           min="0" max="100" step="1" value="{{ report.min_score }}">
+  </div>
+  <div>
+    <label class="form-label" for="report-status">Application status</label>
+    <select class="form-select" id="report-status" name="status">
+      <option value="">Any status</option>
+      {% for key, label in report.status_labels.items() %}
+        <option value="{{ key }}" {{ 'selected' if report.status == key }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="sh-filter-actions">
+    <button type="submit" class="btn btn-primary">Update report</button>
+    {% if report.job_id or report.min_score or report.status %}
+      <a href="{{ url_for('recruiter.reports') }}">Clear filters</a>
+    {% endif %}
+  </div>
+</form>
+
+{% for note in report.filter_notes %}
+  <div class="alert alert-warning" role="status">{{ note }}</div>
+{% endfor %}
+
+<section class="sh-report-summary" aria-label="Applicant report summary">
+  <div class="sh-card sh-report-stat">
+    <span class="sh-report-value">{{ report.summary.applicants }}</span>
+    <span class="sh-report-label">Applicants</span>
+  </div>
+  <div class="sh-card sh-report-stat">
+    <span class="sh-report-value">{{ report.summary.analysed }}</span>
+    <span class="sh-report-label">Analysed</span>
+  </div>
+  <div class="sh-card sh-report-stat">
+    <span class="sh-report-value">{{ report.summary.average_score }}</span>
+    <span class="sh-report-label">Average match score</span>
+  </div>
+  <div class="sh-card sh-report-stat">
+    <span class="sh-report-value">{{ report.summary.shortlisted }}</span>
+    <span class="sh-report-label">Shortlisted</span>
+  </div>
+</section>
+
+<section class="sh-card sh-report-preview" aria-labelledby="report-preview-heading">
+  <div class="sh-report-preview-head">
+    <div>
+      <h2 class="sh-chart-title" id="report-preview-heading">{{ report.job_title }}</h2>
+      <p class="sh-chart-note mb-0">
+        Preview of {{ report.matching }} matching applicant{{ 's' if report.matching != 1 }}.
+        {% if report.truncated %}Showing the first {{ report.cap }}; exports include up to {{ report.export_cap }} rows.{% endif %}
+      </p>
+    </div>
+    <div class="sh-export mb-0">
+      <a class="btn btn-outline-primary btn-sm"
+         href="{{ url_for('recruiter.reports_export_csv', **report.filter_args) }}">Export CSV</a>
+      <a class="btn btn-outline-primary btn-sm"
+         href="{{ url_for('recruiter.reports_export_pdf', **report.filter_args) }}">Export PDF</a>
+    </div>
+  </div>
+
+  {% if not report.rows %}
+    <p class="sh-chart-empty mt-3 mb-0">No applicants match this report. Try changing the selected job or filters.</p>
+  {% else %}
+    <div class="table-responsive mt-3">
+      <table class="table align-middle mb-0 sh-table">
+        <caption class="visually-hidden">Report preview for {{ report.job_title }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Applicant</th>
+            {% if report.include_job %}<th scope="col">Job</th>{% endif %}
+            <th scope="col">Match score</th>
+            <th scope="col">Status</th>
+            <th scope="col">Applied</th>
+            <th scope="col"><span class="visually-hidden">Details</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in report.rows %}
+          <tr>
+            <th scope="row" class="sh-table-title">{{ row.name }}</th>
+            {% if report.include_job %}
+              <td><a href="{{ url_for('recruiter.job_applicants', job_id=row.job_id) }}">{{ row.job_title }}</a></td>
+            {% endif %}
+            <td class="text-nowrap">
+              {% if row.score is not none %}
+                <span class="sh-match-number">{{ row.score }}</span>
+                {% set score = row.score %}{% include "partials/_match_band.html" %}
+              {% else %}
+                {% set processing_status = row.processing_status %}
+                {% set label = row.processing_label %}
+                {% include "partials/_processing_label.html" %}
+              {% endif %}
+            </td>
+            <td>{% set status = row.status_key %}{% include "partials/_application_status_badge.html" %}</td>
+            <td class="text-nowrap">{{ row.applied|date_short }}</td>
+            <td class="text-end text-nowrap">
+              <a class="btn btn-sm btn-outline-primary"
+                 href="{{ url_for('recruiter.job_application_detail', application_id=row.application_id) }}">
+                View details<span class="visually-hidden"> for {{ row.name }}</span>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

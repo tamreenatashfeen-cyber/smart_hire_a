@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Applicants{% endblock %}
+{% block content %}
+<header class="page-header">
+  <h1>Applicants</h1>
+  <p>Applicants across all your job postings</p>
+</header>
+
+<form method="get" action="{{ url_for('recruiter.all_applicants') }}"
+      class="sh-filters sh-all-applicant-filters" aria-label="Filter applicants">
+  <div>
+    <label class="form-label" for="f-job">Job</label>
+    <select class="form-select" id="f-job" name="job_id">
+      <option value="">All jobs</option>
+      {% for job in jobs %}
+        <option value="{{ job.job_id }}" {{ 'selected' if view.filters.job_id == job.job_id }}>
+          {{ job.title }}{% if job.status != 'open' %} (Closed){% endif %}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="form-label" for="f-search">Search</label>
+    <input class="form-control" id="f-search" type="search" name="q"
+           value="{{ view.filters.q }}" maxlength="100" placeholder="Applicant or job">
+  </div>
+  <div>
+    <label class="form-label" for="f-status">Status</label>
+    <select class="form-select" id="f-status" name="status">
+      <option value="">Any status</option>
+      {% for key, label in view.status_labels.items() %}
+        <option value="{{ key }}" {{ 'selected' if view.filters.status == key }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="form-label" for="f-sort">Sort by</label>
+    <select class="form-select" id="f-sort" name="sort">
+      <option value="newest" {{ 'selected' if view.filters.sort == 'newest' }}>Newest first</option>
+      <option value="oldest" {{ 'selected' if view.filters.sort == 'oldest' }}>Oldest first</option>
+      <option value="score_desc" {{ 'selected' if view.filters.sort == 'score_desc' }}>Highest match score</option>
+      <option value="score_asc" {{ 'selected' if view.filters.sort == 'score_asc' }}>Lowest match score</option>
+    </select>
+  </div>
+  <div class="sh-filter-actions">
+    <button type="submit" class="btn btn-primary">Apply filters</button>
+    {% if view.filters.job_id or view.filters.q or view.filters.status or view.filters.sort != 'newest' %}
+      <a href="{{ url_for('recruiter.all_applicants') }}">Clear filters</a>
+    {% endif %}
+  </div>
+</form>
+
+<p class="sh-count" aria-live="polite">
+  {{ view.total }} applicant{{ 's' if view.total != 1 }}
+</p>
+
+{% if not view.rows %}
+  <section class="sh-card empty-state">
+    <h2>No applicants found</h2>
+    <p>{% if view.total %}Try changing your filters.{% else %}Applicants appear here when they apply to your jobs.{% endif %}</p>
+  </section>
+{% else %}
+  <section class="sh-card p-0 overflow-hidden">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0 sh-table sh-all-applicants-table">
+        <caption class="visually-hidden">Applicants across your job postings</caption>
+        <thead>
+          <tr>
+            <th scope="col">Applicant</th>
+            <th scope="col">Job</th>
+            <th scope="col">Match score</th>
+            <th scope="col">Status</th>
+            <th scope="col">Applied</th>
+            <th scope="col"><span class="visually-hidden">Links</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in view.rows %}
+          <tr>
+            <th scope="row" class="sh-table-title">{{ row.name }}</th>
+            <td>
+              <a href="{{ url_for('recruiter.job_applicants', job_id=row.job_id) }}">{{ row.job_title }}</a>
+            </td>
+            <td class="text-nowrap">
+              {% if row.score is not none %}
+                <span class="sh-match-number">{{ row.score }}</span>
+                {% set score = row.score %}{% include "partials/_match_band.html" %}
+              {% else %}
+                {% set processing_status = row.processing_status %}
+                {% set label = row.processing_label %}
+                {% include "partials/_processing_label.html" %}
+              {% endif %}
+            </td>
+            <td>{% set status = row.status %}{% include "partials/_application_status_badge.html" %}</td>
+            <td class="text-nowrap">{{ row.applied_at|date_short }}</td>
+            <td class="text-end text-nowrap">
+              <a class="btn btn-sm btn-outline-primary"
+                 href="{{ url_for('recruiter.job_application_detail', application_id=row.application_id) }}">
+                View details<span class="visually-hidden"> for {{ row.name }}</span>
+              </a>
+              <a class="btn btn-sm btn-outline-secondary"
+                 href="{{ url_for('recruiter.job_applicants', job_id=row.job_id) }}">
+                Job applicants<span class="visually-hidden"> for {{ row.job_title }}</span>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if view.pages > 1 %}
+  <nav class="sh-pager" aria-label="Applicant pages">
+    {% if view.page > 1 %}
+      <a class="btn btn-outline-primary btn-sm"
+         href="{{ url_for('recruiter.all_applicants', page=view.page - 1, **view.filter_args) }}">&larr; Previous</a>
+    {% else %}<span></span>{% endif %}
+    <span>Page {{ view.page }} of {{ view.pages }}</span>
+    {% if view.page < view.pages %}
+      <a class="btn btn-outline-primary btn-sm"
+         href="{{ url_for('recruiter.all_applicants', page=view.page + 1, **view.filter_args) }}">Next &rarr;</a>
+    {% else %}<span></span>{% endif %}
+  </nav>
+  {% endif %}
+{% endif %}
+{% endblock %}

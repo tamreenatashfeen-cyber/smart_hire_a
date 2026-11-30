@@ -9,9 +9,17 @@
   var input = document.getElementById("resume");
   var button = document.getElementById("apply-submit");
   var errorBox = document.getElementById("resume-error");
+  var dropzone = document.getElementById("resume-dropzone");
+  var fileName = document.getElementById("resume-file-name");
   var maxBytes = parseInt(form.dataset.maxBytes, 10);
   var maxMb = form.dataset.maxMb;
   var idleLabel = button.textContent;
+
+  function showFileName() {
+    if (fileName) {
+      fileName.textContent = input.files.length ? input.files[0].name : "No file selected";
+    }
+  }
 
   function showError(message) {
     errorBox.textContent = message;
@@ -55,7 +63,29 @@
     } else {
       clearError();
     }
+    showFileName();
   });
+
+  if (dropzone) {
+    ["dragenter", "dragover"].forEach(function (eventName) {
+      dropzone.addEventListener(eventName, function (event) {
+        event.preventDefault();
+        dropzone.classList.add("is-dragging");
+      });
+    });
+
+    ["dragleave", "drop"].forEach(function (eventName) {
+      dropzone.addEventListener(eventName, function (event) {
+        event.preventDefault();
+        dropzone.classList.remove("is-dragging");
+      });
+    });
+
+    dropzone.addEventListener("drop", function (event) {
+      input.files = event.dataTransfer.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
 
   form.addEventListener("submit", function (event) {
     var message = problem(input.files[0]);

@@ -8,6 +8,7 @@ from collections import Counter
 from dataclasses import dataclass
 from urllib.parse import unquote, urlsplit
 
+from app.repositories import applications as applications_repo
 from app.repositories import review
 from app.security import safe_next_url
 from app.services import application_service, screening_service
@@ -144,6 +145,54 @@ def ranked_list(job_id, args):
         "notes": notes,
         "status_labels": STATUS_LABELS,
         "summary": build_summary(counts, skill_rows),
+    }
+
+
+def all_applicants(recruiter_id, args, job_id=None):
+    """Paginated recruiter-wide applicant list, scoped to the recruiter's jobs."""
+    search = " ".join((args.get("q") or "").split())[:100]
+    raw_status = (args.get("status") or "").strip()
+    status = raw_status if raw_status in STATUSES else None
+    raw_sort = (args.get("sort") or "newest").strip()
+    sort = raw_sort if raw_sort in ("newest", "oldest", "score_desc", "score_asc") else "newest"
+
+    total = applications_repo.count_for_recruiter(recruiter_id, job_id, status, search)
+    pages = max(1, math.ceil(total / PAGE_SIZE))
+    page = min(_page_number(args), pages)
+    offset = (page - 1) * PAGE_SIZE
+
+    rows = []
+    for row in applications_repo.list_for_recruiter(
+        recruiter_id, job_id, status, search, sort, PAGE_SIZE, offset
+    ):
+        score = row["match_score"] if row["processing_status"] == "done" else None
+        rows.append({
+            "application_id": row["application_id"],
+            "job_id": row["job_id"],
+            "job_title": row["job_title"],
+            "name": _display_name(row["parsed_name"], row["account_name"]),
+            "score": score,
+            "status": row["status"],
+            "processing_status": row["processing_status"],
+            "processing_label": application_service.processing_label(row["processing_status"]),
+            "applied_at": row["applied_at"],
+        })
+
+    filter_args = {"sort": sort}
+    if job_id is not None:
+        filter_args["job_id"] = str(job_id)
+    if search:
+        filter_args["q"] = search
+    if status:
+        filter_args["status"] = status
+    return {
+        "rows": rows,
+        "total": total,
+        "page": page,
+        "pages": pages,
+        "filters": {"job_id": job_id, "q": search, "status": status, "sort": sort},
+        "filter_args": filter_args,
+        "status_labels": STATUS_LABELS,
     }
 
 

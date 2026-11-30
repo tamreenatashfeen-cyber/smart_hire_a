@@ -38,6 +38,90 @@ def jobs():
     )
 
 
+@bp.route("/applicants")
+def all_applicants():
+    recruiter_id = g.user["user_id"]
+    jobs = job_service.list_recruiter_jobs(recruiter_id)
+    raw_job_id = (request.args.get("job_id") or "").strip()
+    job_id = request.args.get("job_id", type=int)
+    if raw_job_id and (
+        job_id is None or not any(job["job_id"] == job_id for job in jobs)
+    ):
+        abort(404)
+
+    view = review_service.all_applicants(recruiter_id, request.args, job_id)
+    return render_template("recruiter/all_applicants.html", jobs=jobs, view=view)
+
+
+def _report_job_or_404(recruiter_id):
+    raw_job_id = (request.args.get("job_id") or "").strip()
+    if not raw_job_id:
+        return None
+    try:
+        job_id = int(raw_job_id)
+    except ValueError:
+        abort(404)
+    job = job_service.get_owned_job(job_id, recruiter_id)
+    if job is None:
+        abort(404)
+    return job
+
+
+@bp.route("/reports")
+def reports():
+    recruiter_id = g.user["user_id"]
+    job = _report_job_or_404(recruiter_id)
+    report = export_service.build_recruiter_report(
+        recruiter_id,
+        job,
+        request.args,
+        row_limit=export_service.REPORT_PREVIEW_LIMIT,
+    )
+    return render_template(
+        "recruiter/reports.html",
+        jobs=job_service.list_recruiter_jobs(recruiter_id),
+        report=report,
+    )
+
+
+@bp.route("/reports/export.csv")
+def reports_export_csv():
+    recruiter_id = g.user["user_id"]
+    job = _report_job_or_404(recruiter_id)
+    report = export_service.build_recruiter_report(recruiter_id, job, request.args)
+    return _download(
+        export_service.make_csv(report),
+        "text/csv; charset=utf-8",
+        export_service.download_filename(report, "csv"),
+    )
+
+
+@bp.route("/reports/export.pdf")
+def reports_export_pdf():
+    recruiter_id = g.user["user_id"]
+    job = _report_job_or_404(recruiter_id)
+    try:
+        from app.services import pdf_report
+    except ImportError:
+        flash(
+            "PDF export is not available on this server (ReportLab is not installed). "
+            "The CSV export still works.",
+            "warning",
+        )
+        return redirect(url_for(
+            "recruiter.reports",
+            job_id=request.args.get("job_id"),
+            min_score=request.args.get("min_score"),
+            status=request.args.get("status"),
+        ))
+    report = export_service.build_recruiter_report(recruiter_id, job, request.args)
+    return _download(
+        pdf_report.build_pdf(report),
+        "application/pdf",
+        export_service.download_filename(report, "pdf"),
+    )
+
+
 @bp.route("/jobs/new", methods=["GET", "POST"])
 def job_new():
     form = {"title": "", "description": "", "required_skills": "", "min_experience": "0"}

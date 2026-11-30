@@ -1,4 +1,4 @@
-"""The PDF of the ranked list (step 8), built in memory with ReportLab. No temp files.
+"""PDF applicant reports (step 8), built in memory with ReportLab. No temp files.
 Imported only when a PDF is requested, so the app still starts if ReportLab is missing.
 
 Fonts: only ReportLab's built-in Helvetica. It draws Western European characters (the Windows-1252
@@ -27,6 +27,7 @@ STRIPE = colors.HexColor("#F8FAFC")
 # Dark tints of green / amber / red so the band WORD is readable on white (the word is always shown).
 BAND_COLOURS = {"high": "#166534", "medium": "#92400E", "low": "#991B1B"}
 COLUMN_WIDTHS = (14 * mm, 70 * mm, 38 * mm, 24 * mm, 34 * mm)
+ALL_JOBS_COLUMN_WIDTHS = (12 * mm, 38 * mm, 48 * mm, 28 * mm, 26 * mm, 28 * mm)
 MAX_TEXT = 200  # longest name or job title drawn; a much taller table cell cannot be split over pages
 
 
@@ -100,6 +101,15 @@ def build_pdf(report):
                                  else "none (all applicants)"), sub),
         Paragraph(f"{len(report['rows'])} applicant{'s' if len(report['rows']) != 1 else ''} listed", sub),
     ]
+    summary = report.get("summary")
+    if summary:
+        story.append(Paragraph(
+            f"Applicants: {summary['applicants']} | "
+            f"Analysed: {summary['analysed']} | "
+            f"Average score: {escape(str(summary['average_score']))} | "
+            f"Shortlisted: {summary['shortlisted']}",
+            sub,
+        ))
     if report["truncated"]:
         story.append(Paragraph(f"<b>{_text(export_service.cap_note(report))}</b>", sub))
     story.append(Spacer(1, 6 * mm))
@@ -107,7 +117,13 @@ def build_pdf(report):
     if not report["rows"]:
         story.append(Paragraph("No applicants match these filters.", base))
     else:
-        data = [[Paragraph(label, head) for label in ("Rank", "Applicant", "Match score", "Experience", "Status")]]
+        if report.get("include_job"):
+            headers = ("Rank", "Applicant", "Job title", "Match score", "Experience", "Status")
+            widths = ALL_JOBS_COLUMN_WIDTHS
+        else:
+            headers = ("Rank", "Applicant", "Match score", "Experience", "Status")
+            widths = COLUMN_WIDTHS
+        data = [[Paragraph(label, head) for label in headers]]
         for row in report["rows"]:
             if row["score"] is None:
                 score = export_service.NOT_ANALYSED
@@ -115,14 +131,19 @@ def build_pdf(report):
                 band = export_service.band_for(row["score"])
                 score = f"{row['score']} - <font color=\"{BAND_COLOURS[band['key']]}\">{band['label']}</font>"
             years = "-" if row["years"] is None else f"{row['years']:g} yr" + ("" if row["years"] == 1 else "s")
-            data.append([
+            cells = [
                 Paragraph("-" if row["rank"] is None else f"#{row['rank']}", cell),
                 Paragraph(escape(_clip(row["name"])), cell),
+            ]
+            if report.get("include_job"):
+                cells.append(Paragraph(escape(_clip(row["job_title"])), cell))
+            cells.extend([
                 Paragraph(score, cell),
                 Paragraph(years, cell),
                 Paragraph(_text(row["status"]), cell),
             ])
-        table = Table(data, colWidths=COLUMN_WIDTHS, repeatRows=1)
+            data.append(cells)
+        table = Table(data, colWidths=widths, repeatRows=1)
         table.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (-1, 0), INDIGO),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),

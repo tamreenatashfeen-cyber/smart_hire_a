@@ -1,6 +1,6 @@
 {# Expects `skills`, a list of strings (use the skill_list filter). #}
 {% if skills %}
 <div class="sh-chips">
-  {% for skill in skills %}<span class="sh-chip">{{ skill }}</span>{% endfor %}
+  {% for skill in skills %}<span class="sh-chip {{ chip_class|default('') }}">{{ skill }}</span>{% endfor %}
 </div>
 {% endif %}

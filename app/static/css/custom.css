@@ -179,6 +179,26 @@ legend.form-label { float: none; width: auto; padding: 0; margin-bottom: 0.5rem;
 .sh-table th, .sh-table td { padding: 0.85rem 1rem; }
 .sh-table-title { font-weight: 600; min-width: 12rem; }
 .sh-table td { min-width: 5rem; }
+.sh-all-applicant-filters { grid-template-columns: minmax(10rem, 1fr) minmax(12rem, 1.5fr) repeat(2, minmax(9rem, 1fr)) auto; }
+.sh-all-applicants-table .sh-table-title { min-width: 10rem; }
+.sh-all-applicants-table td:last-child { min-width: 16rem; }
+.sh-report-filters { grid-template-columns: minmax(12rem, 1.5fr) repeat(2, minmax(10rem, 1fr)) auto; }
+.sh-report-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+.sh-report-stat { display: grid; gap: 0.3rem; padding: 1.1rem 1.25rem; }
+.sh-report-value { color: #111C44; font-size: 1.8rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sh-report-label { color: var(--bs-secondary-color); font-size: 0.88rem; }
+.sh-report-preview { padding: 1.25rem; }
+.sh-report-preview-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.sh-report-preview-head .sh-chart-note { max-width: 42rem; }
+@media (max-width: 991.98px) {
+  .sh-all-applicant-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sh-report-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sh-report-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 575.98px) {
+  .sh-all-applicant-filters, .sh-report-filters, .sh-report-summary { grid-template-columns: 1fr; }
+  .sh-report-preview { padding: 1rem; }
+}
 
 .sh-form-card { max-width: 46rem; }
 .sh-narrow-field { max-width: 14rem; }
@@ -188,17 +208,69 @@ legend.form-label { float: none; width: auto; padding: 0; margin-bottom: 0.5rem;
 .confirm-card p { color: var(--bs-secondary-color); }
 .confirm-card p.confirm-job { color: var(--bs-body-color); }
 
-/* Applicant job cards, following the mockup */
-.sh-job-column { max-width: 54rem; }
+/* Applicant browse dashboard */
+.sh-jobs-dashboard {
+  display: grid; grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+  gap: 1.5rem; align-items: start;
+}
+.sh-jobs-left, .sh-feedback-column { min-width: 0; }
+.sh-dashboard-heading { font-size: 1.2rem; margin: 0 0 1rem; }
 .sh-search { display: flex; gap: 0.5rem; }
 .sh-job-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; }
-.sh-job-card { position: relative; padding: 1.1rem 1.5rem; }
-.sh-job-card:hover { border-color: var(--bs-primary); background: #FAFAFF; }
+.sh-job-card { position: relative; padding: 1rem 1.1rem; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.sh-job-card:hover { border-color: #93C5FD; background: #FAFAFF; }
+.sh-job-card.is-active { border-color: #2563EB; box-shadow: 0 0 0 1px #2563EB; background: #EFF6FF; }
 .sh-job-title { font-size: 1.15rem; margin-bottom: 0.1rem; }
-.sh-job-title a { color: var(--bs-body-color); text-decoration: none; }
+.sh-job-title a { position: relative; color: var(--bs-body-color); text-decoration: none; }
 .sh-job-title a:focus-visible { outline: 3px solid rgba(55, 48, 163, 0.45); outline-offset: 4px; border-radius: 8px; }
 .sh-job-sub { color: var(--bs-secondary-color); margin-bottom: 0.6rem; }
 .sh-job-date { color: var(--bs-secondary-color); font-size: 0.85rem; margin: 0.6rem 0 0; }
+.sh-apply-card {
+  margin-top: 1.25rem; padding: 1.25rem; background: #fff;
+  border: 1px solid var(--bs-border-color); border-radius: 14px;
+}
+.sh-apply-card .sh-dashboard-heading { overflow-wrap: anywhere; }
+.sh-dropzone {
+  position: relative; display: flex; min-height: 9rem; align-items: center; justify-content: center;
+  padding: 1.25rem; border: 2px dashed #94A3B8; border-radius: 12px; background: #F8FAFC;
+  text-align: center; cursor: pointer; transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.sh-dropzone:hover, .sh-dropzone.is-dragging { border-color: #2563EB; background: #EFF6FF; }
+.sh-dropzone:focus-within { outline: 3px solid rgba(37, 99, 235, 0.3); outline-offset: 2px; }
+.sh-dropzone input {
+  position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+}
+.sh-dropzone-copy { display: grid; gap: 0.35rem; color: #475569; pointer-events: none; }
+.sh-dropzone-copy strong { color: #1E293B; }
+.sh-file-name { font-size: 0.85rem; overflow-wrap: anywhere; }
+.sh-chip-strength { background: #E0E7FF; color: #3730A3; }
+.sh-feedback-card {
+  padding: 1.5rem; background: #fff; border: 1px solid #E2E8F0;
+  border-radius: 14px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+.sh-feedback-summary { display: flex; align-items: center; gap: 1.25rem; }
+.sh-feedback-summary .sh-score-ring { width: 104px; height: 104px; }
+.sh-feedback-summary .sh-score-ring svg { width: 104px; height: 104px; }
+.sh-feedback-summary .sh-score-number { font-size: 1.8rem; }
+.sh-feedback-title { min-width: 0; }
+.sh-feedback-title > p { overflow-wrap: anywhere; }
+.sh-feedback-section-title { font-size: 1rem; margin: 1.5rem 0 0.65rem; }
+.sh-feedback-empty {
+  min-height: 17rem; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; text-align: center; padding: 2rem;
+}
+.sh-feedback-empty-title { font-size: 1.1rem; margin-bottom: 0.55rem; }
+.sh-feedback-empty p, .sh-feedback-card > p { color: var(--bs-secondary-color); }
+.sh-status-pill {
+  display: inline-flex; align-items: center; border-radius: 999px;
+  padding: 0.25rem 0.7rem; font-size: 0.82rem; font-weight: 600;
+}
+.sh-status-received { background: #DCFCE7; color: #166534; }
+
+@media (max-width: 767.98px) {
+  .sh-jobs-dashboard { grid-template-columns: 1fr; }
+  .sh-feedback-column { grid-row: 1; }
+}
 
 .sh-job-detail { max-width: 54rem; }
 .sh-detail-title { font-size: 1.85rem; margin-bottom: 0.25rem; }
@@ -361,42 +433,60 @@ legend.form-label { float: none; width: auto; padding: 0; margin-bottom: 0.5rem;
 .sh-tips li { margin-bottom: 0.9rem; overflow-wrap: anywhere; }
 .sh-tip-title { display: block; font-weight: 600; color: #115E59; }
 
-/* Recruiter dashboard and exports (step 8). Charts are server-rendered inline SVG bars: no script,
-   no external file. Teal stays on AI output only, so the bars are indigo, sky and the band colours.
-   Bars carry a darker outline (3:1 against white) and always a text label and number. */
-.sh-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-.sh-kpi { padding: 1.1rem 1.25rem; }
-.sh-kpi-label { margin: 0; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--bs-secondary-color); }
-.sh-kpi-value { margin: 0.25rem 0 0.15rem; font-size: 2.1rem; font-weight: 700; line-height: 1.1; color: var(--bs-primary); font-variant-numeric: tabular-nums; }
-.sh-kpi-hint { margin: 0; font-size: 0.85rem; color: var(--bs-secondary-color); }
+/* Recruiter dashboard and exports (step 8). Chart values are rendered from the server's
+   recruiter-scoped aggregates; no client-side or fixed demo data. */
+.sh-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.sh-kpi, .sh-chart {
+  padding: 1.25rem; background: #fff; border: 1px solid #E2E8F0;
+  border-radius: 14px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.045);
+}
+.sh-kpi-value { margin: 0 0 0.45rem; font-size: 2.15rem; font-weight: 700; line-height: 1.1; color: #111C44; font-variant-numeric: tabular-nums; }
+.sh-kpi-label { margin: 0; font-size: 0.9rem; font-weight: 500; color: #64748B; }
+.sh-kpi-hint { display: none; }
 
-.sh-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; align-items: start; }
-.sh-chart-wide { grid-column: 1 / -1; }
-.sh-chart-title { font-size: 1.05rem; margin: 0 0 0.15rem; }
-.sh-chart-note { margin: 0 0 0.9rem; font-size: 0.85rem; color: var(--bs-secondary-color); }
-.sh-chart-empty { margin: 0; color: var(--bs-secondary-color); }
-.sh-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
-.sh-bar-row { display: grid; grid-template-columns: minmax(0, 1fr) 2.5rem; gap: 0.15rem 0.75rem; align-items: center; }
-.sh-bar-label { grid-column: 1 / -1; font-size: 0.92rem; font-weight: 500; overflow-wrap: anywhere; }
-.sh-bar-label a { text-decoration: none; font-weight: 600; }
-.sh-bar-label a:hover { text-decoration: underline; }
-.sh-bar-svg { display: block; width: 100%; height: 0.9rem; }
-.sh-bar-bg { fill: #F1F5F9; }
-.sh-bar-fill { stroke-width: 1; vector-effect: non-scaling-stroke; }
-.sh-fill-indigo { fill: #3730A3; stroke: #1E1B6B; }
-.sh-fill-sky { fill: #0EA5E9; stroke: #075985; }
-.sh-fill-high { fill: #16A34A; stroke: #166534; }
-.sh-fill-medium { fill: #F59E0B; stroke: #92400E; }
-.sh-fill-low { fill: #DC2626; stroke: #991B1B; }
-.sh-bar-value { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sh-charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
+.sh-chart-title { font-size: 1.05rem; margin: 0 0 0.25rem; color: #1E293B; }
+.sh-chart-note { margin: 0 0 1rem; font-size: 0.82rem; color: var(--bs-secondary-color); }
+.sh-chart-empty { margin: 0; color: var(--bs-secondary-color); font-size: 0.9rem; }
+.sh-dashboard-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+.sh-dashboard-bar-row {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(2rem, 1fr) 1.75rem;
+  gap: 0.55rem; align-items: center;
+}
+.sh-dashboard-bar-label { min-width: 0; overflow-wrap: anywhere; font-size: 0.84rem; font-weight: 500; line-height: 1.25; }
+.sh-dashboard-bar-label a { text-decoration: none; font-weight: 600; }
+.sh-dashboard-bar-label a:hover { text-decoration: underline; }
+.sh-dashboard-track { height: 0.55rem; overflow: hidden; background: #F1F5F9; border-radius: 999px; }
+.sh-dashboard-fill { display: block; height: 100%; min-width: 0; border-radius: inherit; }
+.sh-fill-jobs { background: #2563EB; }
+.sh-fill-skills { background: #10B981; }
+.sh-dashboard-count { text-align: right; font-size: 0.86rem; font-weight: 700; font-variant-numeric: tabular-nums; color: #1E293B; }
+
+.sh-score-columns {
+  height: 13.5rem; list-style: none; margin: 0; padding: 0.75rem 0 0;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; align-items: end;
+}
+.sh-score-column { height: 100%; min-width: 0; display: grid; grid-template-rows: 1.25rem 1fr 1.25rem; gap: 0.3rem; text-align: center; }
+.sh-score-column-count { align-self: end; color: #475569; font-size: 0.76rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sh-score-column-track {
+  height: 100%; display: flex; align-items: end; overflow: hidden;
+  background: #F1F5F9; border-radius: 7px 7px 3px 3px;
+}
+.sh-score-column-fill { display: block; width: 100%; min-height: 0; background: #60A5FA; border-radius: 6px 6px 0 0; }
+.sh-score-column-fill.is-peak { background: #2563EB; }
+.sh-score-column-label { align-self: start; color: #475569; font-size: 0.7rem; font-weight: 600; white-space: nowrap; }
 .sh-closed-tag { display: inline-block; margin-left: 0.4rem; padding: 0.05rem 0.5rem; border-radius: 999px; background: #E2E8F0; color: #475569; font-size: 0.75rem; font-weight: 600; }
 .sh-band-text { color: var(--bs-secondary-color); font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
 .sh-export { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.9rem; }
 .sh-export .btn { display: inline-flex; align-items: center; gap: 0.4rem; }
 
-/* Step 8: keep the chart units hidden even when the Bootstrap CDN cannot load (offline demo). */
-.sh-bar-value { position: relative; }
-.sh-bar-value .visually-hidden {
-  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
-  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+@media (max-width: 991.98px) {
+  .sh-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sh-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 575.98px) {
+  .sh-kpis, .sh-charts { grid-template-columns: 1fr; }
+  .sh-kpi { padding: 1.1rem; }
+  .sh-kpi-value { font-size: 1.9rem; }
+  .sh-chart { padding: 1.1rem; }
 }
