@@ -45,7 +45,7 @@ def list_for_job(job_id, filters, limit, offset):
     where, params = _filter_sql(filters)
     return get_db().execute(
         "SELECT a.application_id, a.status, a.processing_status, a.applied_at, "
-        "       u.full_name AS account_name, p.full_name AS parsed_name, p.experience_years, "
+        "       u.full_name AS account_name, u.email AS account_email, p.full_name AS parsed_name, p.experience_years, "
         f"      m.match_score, {_ANALYSED} AS analysed "
         f"{_FROM}"
         f"WHERE a.job_id = ? AND {where} "

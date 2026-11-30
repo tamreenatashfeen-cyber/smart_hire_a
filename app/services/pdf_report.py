@@ -1,0 +1,141 @@
+"""The PDF of the ranked list (step 8), built in memory with ReportLab. No temp files.
+Imported only when a PDF is requested, so the app still starts if ReportLab is missing.
+
+Fonts: only ReportLab's built-in Helvetica. It draws Western European characters (the Windows-1252
+set: accents, ligatures, euro sign). A character outside that set (Arabic or Urdu script, Chinese,
+emoji, ...) cannot be drawn: it is replaced by its plain-letter form when it has one (an accented
+letter that Helvetica lacks), otherwise by '?'. The CSV export keeps every character."""
+import unicodedata
+from io import BytesIO
+from xml.sax.saxutils import escape
+
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.pdfgen import canvas
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+from app.services import export_service
+
+FOOTER = "AI analysis is advice only. The recruiter makes every decision."
+INDIGO = colors.HexColor("#3730A3")
+TEXT = colors.HexColor("#1E293B")
+MUTED = colors.HexColor("#64748B")
+BORDER = colors.HexColor("#E2E8F0")
+STRIPE = colors.HexColor("#F8FAFC")
+# Dark tints of green / amber / red so the band WORD is readable on white (the word is always shown).
+BAND_COLOURS = {"high": "#166534", "medium": "#92400E", "low": "#991B1B"}
+COLUMN_WIDTHS = (14 * mm, 70 * mm, 38 * mm, 24 * mm, 34 * mm)
+MAX_TEXT = 200  # longest name or job title drawn; a much taller table cell cannot be split over pages
+
+
+def drawable(value):
+    """Text Helvetica can draw. Line breaks and tabs become spaces, other control characters are
+    dropped, characters outside Windows-1252 become their ASCII base letter or '?'."""
+    out = []
+    for char in "" if value is None else str(value):
+        if char in "\r\n\t":
+            out.append(" ")
+        elif ord(char) < 32 or ord(char) == 127:
+            continue
+        else:
+            try:
+                char.encode("cp1252")
+                out.append(char)
+            except UnicodeEncodeError:
+                base = unicodedata.normalize("NFKD", char).encode("ascii", "ignore").decode("ascii")
+                out.append(base or "?")
+    return "".join(out)
+
+
+def _clip(value):
+    """At most MAX_TEXT characters, ending in '...' when something was cut."""
+    text = drawable(value)
+    return text if len(text) <= MAX_TEXT else text[:MAX_TEXT - 3] + "..."
+
+
+def _text(value):
+    """Safe for a Paragraph: drawable, then XML-escaped (a name like 'A & <b>' is just text)."""
+    return escape(drawable(value))
+
+
+class _NumberedCanvas(canvas.Canvas):
+    """Draws the footer and 'Page n of N' on every page once the total is known."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._saved_pages = []
+
+    def showPage(self):
+        self._saved_pages.append(dict(self.__dict__))
+        self._startPage()
+
+    def save(self):
+        total = len(self._saved_pages)
+        for state in self._saved_pages:
+            self.__dict__.update(state)
+            self.setFont("Helvetica", 8)
+            self.setFillColor(MUTED)
+            self.drawString(15 * mm, 10 * mm, FOOTER)
+            self.drawRightString(A4[0] - 15 * mm, 10 * mm, f"Page {self._pageNumber} of {total}")
+            super().showPage()
+        super().save()
+
+
+def build_pdf(report):
+    """The PDF as bytes."""
+    base = ParagraphStyle("base", fontName="Helvetica", fontSize=9, leading=12, textColor=TEXT)
+    cell = ParagraphStyle("cell", parent=base)
+    head = ParagraphStyle("head", parent=base, fontName="Helvetica-Bold", textColor=colors.white)
+    title = ParagraphStyle("title", parent=base, fontName="Helvetica-Bold", fontSize=20, leading=24,
+                           textColor=INDIGO, spaceAfter=4)
+    sub = ParagraphStyle("sub", parent=base, fontSize=10, leading=14, textColor=MUTED)
+
+    story = [
+        Paragraph("Ranked applicants", title),
+        Paragraph(f"<b>{escape(_clip(report['job_title']))}</b>", ParagraphStyle("job", parent=base, fontSize=12, leading=16)),
+        Paragraph(f"Generated {report['generated'].isoformat()}", sub),
+        Paragraph("Filters: " + (_text("; ".join(report["filters"])) if report["filters"]
+                                 else "none (all applicants)"), sub),
+        Paragraph(f"{len(report['rows'])} applicant{'s' if len(report['rows']) != 1 else ''} listed", sub),
+    ]
+    if report["truncated"]:
+        story.append(Paragraph(f"<b>{_text(export_service.cap_note(report))}</b>", sub))
+    story.append(Spacer(1, 6 * mm))
+
+    if not report["rows"]:
+        story.append(Paragraph("No applicants match these filters.", base))
+    else:
+        data = [[Paragraph(label, head) for label in ("Rank", "Applicant", "Match score", "Experience", "Status")]]
+        for row in report["rows"]:
+            if row["score"] is None:
+                score = export_service.NOT_ANALYSED
+            else:
+                band = export_service.band_for(row["score"])
+                score = f"{row['score']} - <font color=\"{BAND_COLOURS[band['key']]}\">{band['label']}</font>"
+            years = "-" if row["years"] is None else f"{row['years']:g} yr" + ("" if row["years"] == 1 else "s")
+            data.append([
+                Paragraph("-" if row["rank"] is None else f"#{row['rank']}", cell),
+                Paragraph(escape(_clip(row["name"])), cell),
+                Paragraph(score, cell),
+                Paragraph(years, cell),
+                Paragraph(_text(row["status"]), cell),
+            ])
+        table = Table(data, colWidths=COLUMN_WIDTHS, repeatRows=1)
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), INDIGO),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, STRIPE]),
+            ("LINEBELOW", (0, 0), (-1, -1), 0.4, BORDER),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ]))
+        story.append(table)
+
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(
+        buffer, pagesize=A4, leftMargin=15 * mm, rightMargin=15 * mm, topMargin=15 * mm,
+        bottomMargin=18 * mm, title="Ranked applicants", author="SmartHire", pageCompression=0)
+    doc.build(story, canvasmaker=_NumberedCanvas)
+    return buffer.getvalue()

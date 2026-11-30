@@ -152,8 +152,10 @@ def _rows(person, applicant_name):
 
 
 @click.command("seed-demo-applications")
+@click.option("--dashboard", is_flag=True,
+              help="Also add extra demo jobs (one closed) with applicants, so the dashboard charts have data.")
 @with_appcontext
-def seed_demo_applications_command():
+def seed_demo_applications_command(dashboard):
     """Add demo applications to the demo recruiter's first open job."""
     recruiter = users.get_by_email(DEMO_RECRUITER_EMAIL)
     if recruiter is None:
@@ -191,3 +193,79 @@ def seed_demo_applications_command():
         added += 1
     click.echo(f"Added {added} demo application(s) to job #{job_id} for {DEMO_RECRUITER_EMAIL}.")
     click.echo("Open it from My Jobs > View applicants. Running this command again adds nothing.")
+    if dashboard:
+        _seed_dashboard_demo(recruiter["user_id"], folder, password_hash, now)
+
+# --- extra demo data for the recruiter dashboard (step 8): flask seed-demo-applications --dashboard --------
+
+def _p(name, email, status, proc, days, score, years, skills):
+    """A compact demo applicant; the fields the resume builders need are filled in with plain text."""
+    return dict(name=name, email=email, status=status, proc=proc, days=days, score=score, years=years,
+                skills=skills, missing=[], strengths=["Relevant skills for this job."] if score else [],
+                why="Demo analysis for the dashboard charts.", education=[("BS Computer Science", "Demo University", "2020-2024")],
+                experience=[], projects=[])
+
+
+# title, description, required skills, min experience, status, applicants. Different counts, scores and
+# skills per job; "Python" is spelled in two ways on purpose (the skills chart merges them).
+DASHBOARD_JOBS = [
+    ("Data Analyst Intern", "Clean data, build reports and dashboards for the placement office.",
+     "Python, SQL, Excel", 0, "open", [
+         _p("Hira Siddiqui", "demo.hira@example.com", "shortlisted", "done", 9, 88, 2.0, ["Python", "SQL", "Excel", "Power BI"]),
+         _p("Sana Iqbal", "demo.sana@example.com", "shortlisted", "done", 8, 81, 1.0, ["python", "SQL", "Tableau"]),
+         _p("Bilal Ahmed", "demo.bilal@example.com", "pending", "done", 7, 67, 0.5, ["SQL", "Excel"]),
+         _p("Ayesha Khan", "demo.ayesha@example.com", "on_hold", "done", 6, 58, 0.0, ["Excel", "Word"]),
+         _p("Hamza Ali", "demo.hamza@example.com", "pending", "done", 5, 45, 1.0, ["Excel", "SQL", "Python"]),
+         _p("Nida Farooq", "demo.nida@example.com", "rejected", "done", 4, 18, 0.0, ["Typing"]),
+         _p("Taha Malik", "demo.taha@example.com", "pending", "queued", 1, None, None, []),
+     ]),
+    ("Frontend Developer", "Build responsive pages with HTML, CSS and JavaScript.",
+     "HTML, CSS, JavaScript, React", 1, "open", [
+         _p("Zara Hussain", "demo.zara@example.com", "shortlisted", "done", 6, 94, 3.0, ["HTML", "CSS", "JavaScript", "React"]),
+         _p("Ibrahim Qureshi", "demo.ibrahim@example.com", "pending", "done", 5, 73, 1.5, ["HTML", "css", "JavaScript"]),
+         _p("Maha Tariq", "demo.maha@example.com", "pending", "done", 3, 39, 0.5, ["HTML", "Figma"]),
+         _p("Rayyan Shah", "demo.rayyan@example.com", "pending", "failed", 2, None, None, []),
+     ]),
+    ("Graphic Designer (Contract)", "Short contract: posters and social media graphics.",
+     "Photoshop, Illustrator", 0, "closed", [
+         _p("Mariam Javed", "demo.mariam@example.com", "shortlisted", "done", 20, 79, 2.0, ["Photoshop", "Illustrator", "Figma"]),
+         _p("Eman Zafar", "demo.eman@example.com", "rejected", "done", 19, 31, 0.0, ["Canva"]),
+         _p("Omar Sheikh", "demo.omar@example.com", "pending", "done", 18, 62, 1.0, ["photoshop", "InDesign"]),
+     ]),
+]
+
+
+def _seed_dashboard_demo(recruiter_id, folder, password_hash, now):
+    """Create the extra demo jobs (found by title, so a second run reuses them) and add each demo
+    applicant that has no application yet. Only rows for the demo recruiter and demo.* accounts."""
+    from app.repositories import demo_jobs
+
+    added = 0
+    for title, description, required, min_experience, status, people in DASHBOARD_JOBS:
+        job_id = demo_jobs.find_job_id(recruiter_id, title)
+        if job_id is None:
+            created = (now - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
+            closed = (now - timedelta(days=10)).strftime("%Y-%m-%d %H:%M:%S") if status == "closed" else None
+            job_id = demo_jobs.create_job(recruiter_id, title, description, required, min_experience,
+                                          status, created, closed)
+        for person in people:
+            user = users.get_by_email(person["email"])
+            user_id = user["user_id"] if user else users.create(person["name"], person["email"], password_hash, "Applicant")
+            if applications.get_for_applicant_job(job_id, user_id):
+                continue
+            stored_name = _write_pdf(folder, person)
+            parsed, match = _rows(person, person["name"])
+            try:
+                review.create_demo_application(
+                    job_id, user_id, stored_name, person["name"].replace(" ", "_") + "_CV.pdf",
+                    "\n".join(_resume_lines(person)), person["status"], person["proc"],
+                    (now - timedelta(days=person["days"])).strftime("%Y-%m-%d %H:%M:%S"), parsed, match)
+            except Exception:
+                try:
+                    (folder / stored_name).unlink(missing_ok=True)
+                except OSError:
+                    pass
+                raise
+            added += 1
+    click.echo(f"Dashboard demo: added {added} application(s) across {len(DASHBOARD_JOBS)} extra jobs "
+               f"(one closed). Open Dashboard to see the charts. Running it again adds nothing.")

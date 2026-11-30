@@ -360,3 +360,43 @@ legend.form-label { float: none; width: auto; padding: 0; margin-bottom: 0.5rem;
 .sh-tips { padding-left: 1.3rem; margin: 0 0 0.5rem; max-width: 46rem; }
 .sh-tips li { margin-bottom: 0.9rem; overflow-wrap: anywhere; }
 .sh-tip-title { display: block; font-weight: 600; color: #115E59; }
+
+/* Recruiter dashboard and exports (step 8). Charts are server-rendered inline SVG bars: no script,
+   no external file. Teal stays on AI output only, so the bars are indigo, sky and the band colours.
+   Bars carry a darker outline (3:1 against white) and always a text label and number. */
+.sh-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.sh-kpi { padding: 1.1rem 1.25rem; }
+.sh-kpi-label { margin: 0; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--bs-secondary-color); }
+.sh-kpi-value { margin: 0.25rem 0 0.15rem; font-size: 2.1rem; font-weight: 700; line-height: 1.1; color: var(--bs-primary); font-variant-numeric: tabular-nums; }
+.sh-kpi-hint { margin: 0; font-size: 0.85rem; color: var(--bs-secondary-color); }
+
+.sh-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; align-items: start; }
+.sh-chart-wide { grid-column: 1 / -1; }
+.sh-chart-title { font-size: 1.05rem; margin: 0 0 0.15rem; }
+.sh-chart-note { margin: 0 0 0.9rem; font-size: 0.85rem; color: var(--bs-secondary-color); }
+.sh-chart-empty { margin: 0; color: var(--bs-secondary-color); }
+.sh-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+.sh-bar-row { display: grid; grid-template-columns: minmax(0, 1fr) 2.5rem; gap: 0.15rem 0.75rem; align-items: center; }
+.sh-bar-label { grid-column: 1 / -1; font-size: 0.92rem; font-weight: 500; overflow-wrap: anywhere; }
+.sh-bar-label a { text-decoration: none; font-weight: 600; }
+.sh-bar-label a:hover { text-decoration: underline; }
+.sh-bar-svg { display: block; width: 100%; height: 0.9rem; }
+.sh-bar-bg { fill: #F1F5F9; }
+.sh-bar-fill { stroke-width: 1; vector-effect: non-scaling-stroke; }
+.sh-fill-indigo { fill: #3730A3; stroke: #1E1B6B; }
+.sh-fill-sky { fill: #0EA5E9; stroke: #075985; }
+.sh-fill-high { fill: #16A34A; stroke: #166534; }
+.sh-fill-medium { fill: #F59E0B; stroke: #92400E; }
+.sh-fill-low { fill: #DC2626; stroke: #991B1B; }
+.sh-bar-value { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sh-closed-tag { display: inline-block; margin-left: 0.4rem; padding: 0.05rem 0.5rem; border-radius: 999px; background: #E2E8F0; color: #475569; font-size: 0.75rem; font-weight: 600; }
+.sh-band-text { color: var(--bs-secondary-color); font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
+.sh-export { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.9rem; }
+.sh-export .btn { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+/* Step 8: keep the chart units hidden even when the Bootstrap CDN cannot load (offline demo). */
+.sh-bar-value { position: relative; }
+.sh-bar-value .visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}

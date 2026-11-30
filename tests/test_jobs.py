@@ -285,7 +285,9 @@ class RecruiterCrudTests(JobTestCase):
         self.assertNotIn("not part of this build", page)
         self.add_job(self.rec_a)
         page = self.client_a.get("/recruiter/dashboard").get_data(as_text=True)
-        self.assertIn("1 job posting", page)
+        self.assertIn("Open jobs", page)
+        self.assertIn("1 in total", page)
+        self.assertIn("No applications yet", page)
         self.assertNotIn("No job postings yet", page)
 
     def test_navbar_marks_my_jobs_active_on_job_pages(self):

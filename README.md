@@ -284,3 +284,22 @@ flask --app run test-email you@example.com       # one plain test message; print
 **Scheduler note:** the daily job runs inside the web server process, so it **only fires while the app is running**. It starts once (not in tests, not when `SCHEDULER_ENABLED=false`, not in the debug reloader's parent process). A run missed while the app was off is not replayed after one hour; use `send-daily-summary` instead. Run one server process only.
 
 **Schema change:** `email_logs.error_message TEXT` (nullable, added to old databases automatically at start). New dependency: APScheduler 3.x.
+
+## Step 8: recruiter dashboard and exports
+
+| Method | Path | Endpoint | What it does |
+| --- | --- | --- | --- |
+| GET | `/recruiter/dashboard` | `recruiter.dashboard` | 4 key figures and 3 charts for your own jobs |
+| GET | `/recruiter/jobs/<job_id>/applicants/export.csv` | `recruiter.job_export_csv` | Ranked list as CSV |
+| GET | `/recruiter/jobs/<job_id>/applicants/export.pdf` | `recruiter.job_export_pdf` | Ranked list as PDF |
+
+Exports are owner only (others get 404, applicants 403), work for open and closed jobs, take the same
+filters as the ranked page and include all matching rows (cap 5000, noted in the file if reached).
+Unanalysed applications come last with no rank and "Not analysed". CSV is UTF-8 with BOM and CRLF;
+text starting with = + - @ tab or CR is prefixed with a quote. The PDF uses Helvetica: characters outside
+Windows-1252 become a plain letter or "?" (the CSV keeps them), and names or titles over 200 characters
+are shortened. New dependency: ReportLab. No schema change.
+
+**Demo flow:** `flask --app run seed-demo`, then `flask --app run seed-demo-applications --dashboard`
+(safe to run twice), then `python run.py`, log in as `noman.tariq@example.com`, open Dashboard,
+click a bar, apply a filter, Export CSV and Export PDF.

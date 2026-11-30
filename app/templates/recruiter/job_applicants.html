@@ -54,6 +54,18 @@
 
 <p class="sh-count" aria-live="polite">{{ view.matching }} of {{ view.total }} applicant{{ 's' if view.total != 1 }}</p>
 
+{# Step 8: exports of this ranked list. They carry the current filters and export ALL matching rows. #}
+<div class="sh-export">
+  <a class="btn btn-outline-primary btn-sm" href="{{ url_for('recruiter.job_export_csv', job_id=job.job_id, **view.filter_args) }}">
+    <svg class="sh-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M2.5 13.5h11"/></svg>
+    <span>Export CSV</span>
+  </a>
+  <a class="btn btn-outline-primary btn-sm" href="{{ url_for('recruiter.job_export_pdf', job_id=job.job_id, **view.filter_args) }}">
+    <svg class="sh-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 1.5h5.5L12.5 4.5v10h-8.5zM9.5 1.5v3h3"/></svg>
+    <span>Export PDF</span>
+  </a>
+</div>
+
 {% if view.matching == 0 %}
 <section class="sh-card empty-state">
   <h2>No applicants match these filters.</h2>

@@ -1,13 +1,14 @@
-from flask import abort, current_app, flash, g, redirect, render_template, request, url_for
+from flask import abort, current_app, flash, g, make_response, redirect, render_template, request, url_for
 
 from app.blueprints.recruiter import bp
-from app.services import email_service, interview_service, job_service, review_service
+from app.services import analytics_service, email_service, export_service, interview_service, job_service, review_service
 
 
 @bp.route("/dashboard")
 def dashboard():
-    job_count = job_service.count_recruiter_jobs(g.user["user_id"])
-    return render_template("recruiter/dashboard.html", job_count=job_count)
+    # Step 8: every number comes from SQL aggregates for the logged-in recruiter's own jobs.
+    view = analytics_service.dashboard_data(g.user["user_id"])
+    return render_template("recruiter/dashboard.html", view=view)
 
 
 # --- job management (FR-02) -------------------------------------------------
@@ -168,3 +169,41 @@ def job_application_status(application_id):
     flash(decision.message, "success" if decision.status == "shortlisted" else "info")
     fallback = url_for("recruiter.job_applicants", job_id=decision.job_id)
     return redirect(review_service.safe_return_url(request.form.get("next"), fallback))
+
+
+# --- exports of the ranked list (step 8) ------------------------------------------------------
+# Same owner rule as the page: a missing job and another recruiter's job both give 404, open or
+# closed. The same filter parameters as the page; invalid values are ignored the same way.
+
+def _download(body, content_type, filename):
+    """A file download with safe headers. `filename` is an ASCII slug made by export_service."""
+    response = make_response(body)
+    response.headers["Content-Type"] = content_type
+    response.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    return response
+
+
+@bp.route("/jobs/<int:job_id>/applicants/export.csv")
+def job_export_csv(job_id):
+    job = _owned_job_or_404(job_id)
+    report = export_service.build_report(job, request.args)
+    return _download(export_service.make_csv(report), "text/csv; charset=utf-8",
+                     export_service.download_filename(report, "csv"))
+
+
+@bp.route("/jobs/<int:job_id>/applicants/export.pdf")
+def job_export_pdf(job_id):
+    job = _owned_job_or_404(job_id)
+    try:
+        from app.services import pdf_report  # needs ReportLab; the rest of the app does not
+    except ImportError:
+        flash("PDF export is not available on this server (ReportLab is not installed). "
+              "The CSV export still works.", "warning")
+        return redirect(url_for("recruiter.job_applicants", job_id=job_id))
+    report = export_service.build_report(job, request.args)
+    return _download(pdf_report.build_pdf(report), "application/pdf",
+                     export_service.download_filename(report, "pdf"))
