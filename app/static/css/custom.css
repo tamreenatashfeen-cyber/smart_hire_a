@@ -51,7 +51,10 @@ a:focus-visible, button:focus-visible, .btn:focus-visible {
 .sh-logo span { color: var(--sh-logo-accent); }
 
 /* Navbar */
-.sh-navbar { background: var(--bs-primary); padding-block: 0.6rem; }
+.sh-navbar {
+  position: sticky; top: 0; z-index: 1030;
+  background: var(--bs-primary); padding-block: 0.6rem;
+}
 .sh-navbar .navbar-brand { font-size: 1.35rem; margin-right: 2rem; }
 .sh-navbar .nav-link {
   color: rgba(255, 255, 255, 0.78); font-weight: 500;
@@ -377,6 +380,54 @@ legend.form-label { float: none; width: auto; padding: 0; margin-bottom: 0.5rem;
 .sh-pager { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; color: var(--bs-secondary-color); }
 .sh-review { max-width: 60rem; }
 .sh-advice { margin: 1.5rem 0 0; font-size: 0.9rem; color: var(--bs-secondary-color); }
+.sh-app-detail-header { margin-bottom: 1.25rem; padding: 1.25rem; border-radius: 14px; }
+.sh-app-detail-top {
+  display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+  gap: 1rem 1.5rem;
+}
+.sh-app-detail-identity { min-width: 0; }
+.sh-app-detail-identity .sh-detail-title { overflow-wrap: anywhere; }
+.sh-app-detail-contact, .sh-resume-filename { overflow-wrap: anywhere; }
+.sh-app-detail-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; }
+.sh-app-detail-actions .sh-decisions { margin: 0; }
+.sh-app-detail-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem 1rem; margin: 1.25rem 0 0; }
+.sh-app-detail-facts > div { min-width: 0; }
+.sh-app-detail-facts dd { overflow-wrap: anywhere; }
+.sh-review-layout {
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 1.25rem; align-items: start;
+}
+.sh-review-main, .sh-review-resume { display: grid; gap: 1rem; min-width: 0; }
+.sh-review-layout .sh-ai-card, .sh-review-layout .sh-state-box, .sh-review-layout .sh-ai-sub {
+  max-width: none; margin-top: 0;
+}
+.sh-review-result { padding: 1.2rem 1.3rem; }
+.sh-review-result > .sh-section-heading:not(:first-child) { margin-top: 1.1rem; }
+.sh-review-result .sh-ai-notice { margin-top: 1.1rem; }
+.sh-review-analysis-state { padding: 1.1rem 1.25rem; }
+.sh-parsed-card { min-width: 0; padding: 1.2rem 1.25rem; border-radius: 14px; }
+.sh-parsed-card > .sh-section-heading { overflow-wrap: anywhere; }
+.sh-parsed-facts { grid-template-columns: 1fr; margin: 0 0 0.75rem; }
+.sh-parsed-section { border-top: 1px solid var(--bs-border-color); padding: 0.75rem 0; }
+.sh-parsed-section:last-child { padding-bottom: 0; }
+.sh-parsed-section summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  color: #1E293B; font-weight: 600; cursor: pointer; list-style: none;
+}
+.sh-parsed-section summary::-webkit-details-marker { display: none; }
+.sh-parsed-section summary::after { content: "+"; color: var(--bs-secondary-color); font-size: 1.1rem; }
+.sh-parsed-section[open] summary::after { content: "\2212"; }
+.sh-parsed-section > .sh-chips, .sh-parsed-section > .sh-result-list,
+.sh-parsed-section > p { margin-top: 0.7rem; }
+.sh-parsed-section .sh-result-list { max-width: none; }
+@media (max-width: 767.98px) {
+  .sh-review-layout { grid-template-columns: 1fr; }
+  .sh-app-detail-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .sh-app-detail-header, .sh-parsed-card, .sh-review-result { padding: 1rem; }
+  .sh-app-detail-facts { grid-template-columns: 1fr; }
+}
 
 /* Recruiter review (step 5). Neutral greys for calculated figures; teal stays on AI output only. */
 .sh-count-link { font-weight: 600; text-decoration: none; }
