@@ -13,30 +13,29 @@
 
 {% block content %}
 <aside class="auth-brand">
-  <a class="sh-logo auth-logo" href="{{ url_for('main.index') }}">Smart<span>Hire</span></a>
-  <h1 class="auth-headline">
-    <span>Screen resumes faster.</span>
-    <span>Prepare interviews smarter.</span>
-  </h1>
-  <p class="auth-lead">AI-powered resume screening for recruiters and instant, actionable feedback for applicants.</p>
-  <ul class="auth-points">
-    {% for point in [
-      'Match score from 0 to 100 with a clear justification',
-      'Ranked applicant lists with skill and experience filters',
-      'Tailored technical and behavioral interview questions',
-      'Automatic email updates for every application'] %}
-      <li>
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        {{ point }}
-      </li>
-    {% endfor %}
-  </ul>
+  <a class="auth-brand-logo" href="{{ url_for('main.index') }}" aria-label="SmartHire home">
+    <img src="{{ url_for('static', filename='img/logo.png') }}" alt="">
+  </a>
+  <div class="auth-brand-content">
+    <h1 class="auth-headline">
+      <span>Screen resumes faster.</span>
+      <span>Hire with clearer reasons.</span>
+    </h1>
+    <p class="auth-lead">SmartHire reads every resume, compares it with your job description and explains the match score in plain words.</p>
+    <ul class="auth-points">
+      {% for point in [
+        'Match score from 0 to 100 with strengths and gaps',
+        'Tailored interview questions for shortlisted people',
+        'Resume feedback so applicants can improve'] %}
+        <li><span class="auth-ai-badge">+ AI</span><span>{{ point }}</span></li>
+      {% endfor %}
+    </ul>
+  </div>
+  <p class="auth-brand-footer">Decisions always stay with the recruiter.</p>
 </aside>
 
 <section class="auth-panel" aria-label="{{ 'Log in' if mode == 'login' else 'Create account' }}">
   <div class="auth-card">
-    <a class="sh-logo auth-logo-compact" href="{{ url_for('main.index') }}">Smart<span>Hire</span></a>
-
     <div class="auth-tabs">
       <a href="{{ url_for('auth.login') }}" {% if mode == 'login' %}aria-current="page" class="active"{% endif %}>Log in</a>
       <a href="{{ url_for('auth.register') }}" {% if mode == 'register' %}aria-current="page" class="active"{% endif %}>Register</a>

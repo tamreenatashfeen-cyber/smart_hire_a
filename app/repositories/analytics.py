@@ -1,7 +1,7 @@
 """Dashboard numbers (step 8): SQL aggregates for ONE recruiter's own jobs.
 
-Every query is scoped through jobs.recruiter_id and uses bound parameters only. There are four
-queries in total whatever the amount of data; nothing here runs per row. "Analysed" uses the
+Every query is scoped through jobs.recruiter_id and uses bound parameters only. There are seven
+bounded queries in total whatever the amount of data; nothing here runs per row. "Analysed" uses the
 same definition as the ranked list (review._ANALYSED), so the dashboard and that page agree."""
 from app.db import get_db
 from app.repositories.review import _ANALYSED
@@ -85,4 +85,31 @@ def score_distribution(recruiter_id):
         f"WHERE j.recruiter_id = ? AND {_ANALYSED} "
         "GROUP BY bucket",
         (recruiter_id,),
+    ).fetchall()
+
+
+def application_status_counts(recruiter_id):
+    """Application counts by stored status for this recruiter's jobs."""
+    return get_db().execute(
+        "SELECT a.status, COUNT(*) AS n "
+        "FROM applications a JOIN jobs j ON j.job_id = a.job_id "
+        "WHERE j.recruiter_id = ? "
+        "GROUP BY a.status",
+        (recruiter_id,),
+    ).fetchall()
+
+
+def recent_applications(recruiter_id, limit=5):
+    """The newest applications for this recruiter's jobs, with safe display fields."""
+    return get_db().execute(
+        "SELECT a.application_id, a.status, u.full_name AS applicant_name, "
+        "       j.title AS job_title, "
+        "       CASE WHEN a.processing_status = 'done' THEN m.match_score END AS match_score "
+        "FROM applications a "
+        "JOIN jobs j ON j.job_id = a.job_id "
+        "JOIN users u ON u.user_id = a.applicant_id "
+        "LEFT JOIN match_results m ON m.application_id = a.application_id "
+        "WHERE j.recruiter_id = ? "
+        "ORDER BY a.applied_at DESC, a.application_id DESC LIMIT ?",
+        (recruiter_id, limit),
     ).fetchall()

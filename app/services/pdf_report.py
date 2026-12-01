@@ -19,13 +19,12 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 from app.services import export_service
 
 FOOTER = "AI analysis is advice only. The recruiter makes every decision."
-INDIGO = colors.HexColor("#3730A3")
-TEXT = colors.HexColor("#1E293B")
-MUTED = colors.HexColor("#64748B")
-BORDER = colors.HexColor("#E2E8F0")
-STRIPE = colors.HexColor("#F8FAFC")
-# Dark tints of green / amber / red so the band WORD is readable on white (the word is always shown).
-BAND_COLOURS = {"high": "#166534", "medium": "#92400E", "low": "#991B1B"}
+PRIMARY = colors.HexColor("#0B5563")
+TEXT = colors.HexColor("#12292F")
+MUTED = colors.HexColor("#5C7078")
+BORDER = colors.HexColor("#D9E2E2")
+STRIPE = colors.HexColor("#F4F7F7")
+BAND_COLOURS = {"high": "#1A7F46", "low": "#C62A47"}
 COLUMN_WIDTHS = (14 * mm, 70 * mm, 38 * mm, 24 * mm, 34 * mm)
 ALL_JOBS_COLUMN_WIDTHS = (12 * mm, 38 * mm, 48 * mm, 28 * mm, 26 * mm, 28 * mm)
 MAX_TEXT = 200  # longest name or job title drawn; a much taller table cell cannot be split over pages
@@ -90,7 +89,7 @@ def build_pdf(report):
     cell = ParagraphStyle("cell", parent=base)
     head = ParagraphStyle("head", parent=base, fontName="Helvetica-Bold", textColor=colors.white)
     title = ParagraphStyle("title", parent=base, fontName="Helvetica-Bold", fontSize=20, leading=24,
-                           textColor=INDIGO, spaceAfter=4)
+                           textColor=PRIMARY, spaceAfter=4)
     sub = ParagraphStyle("sub", parent=base, fontSize=10, leading=14, textColor=MUTED)
 
     story = [
@@ -129,7 +128,11 @@ def build_pdf(report):
                 score = export_service.NOT_ANALYSED
             else:
                 band = export_service.band_for(row["score"])
-                score = f"{row['score']} - <font color=\"{BAND_COLOURS[band['key']]}\">{band['label']}</font>"
+                if band["key"] == "medium":
+                    label = f"<font backColor=\"#D9A404\" color=\"#12292F\">{band['label']}</font>"
+                else:
+                    label = f"<font color=\"{BAND_COLOURS[band['key']]}\">{band['label']}</font>"
+                score = f"<font color=\"#6D3FD6\">{row['score']}</font> - {label}"
             years = "-" if row["years"] is None else f"{row['years']:g} yr" + ("" if row["years"] == 1 else "s")
             cells = [
                 Paragraph("-" if row["rank"] is None else f"#{row['rank']}", cell),
@@ -145,7 +148,7 @@ def build_pdf(report):
             data.append(cells)
         table = Table(data, colWidths=widths, repeatRows=1)
         table.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), INDIGO),
+            ("BACKGROUND", (0, 0), (-1, 0), PRIMARY),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, STRIPE]),
             ("LINEBELOW", (0, 0), (-1, -1), 0.4, BORDER),

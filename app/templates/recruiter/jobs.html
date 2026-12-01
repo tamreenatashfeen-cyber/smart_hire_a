@@ -6,14 +6,14 @@
     <h1>My Jobs</h1>
     <p>Jobs you have posted</p>
   </div>
-  <a class="btn btn-primary" href="{{ url_for('recruiter.job_new') }}">Post a job</a>
+  <a class="btn btn-cta" href="{{ url_for('recruiter.job_new') }}">Post a job</a>
 </header>
 
 {% if not jobs %}
 <section class="sh-card empty-state">
   <h2>You haven't posted any jobs yet.</h2>
   <p class="mb-3">Post a job and applicants will be able to find it and apply.</p>
-  <a class="btn btn-primary" href="{{ url_for('recruiter.job_new') }}">Post a job</a>
+  <a class="btn btn-cta" href="{{ url_for('recruiter.job_new') }}">Post a job</a>
 </section>
 {% else %}
 <section class="sh-card p-0 overflow-hidden">
@@ -41,7 +41,7 @@
           <td class="text-nowrap">{{ job.created_at|date_short }}</td>
           <td class="text-end"><a class="sh-count-link" href="{{ url_for('recruiter.job_applicants', job_id=job.job_id) }}">{{ job.application_count }}<span class="visually-hidden"> applicants for {{ job.title }}</span></a></td>
           <td class="text-end text-nowrap">
-            <a class="btn btn-sm btn-warning" href="{{ url_for('recruiter.job_applicants', job_id=job.job_id) }}">View applicants<span class="visually-hidden"> for {{ job.title }}</span></a>
+            <a class="btn btn-sm btn-primary" href="{{ url_for('recruiter.job_applicants', job_id=job.job_id) }}">View applicants<span class="visually-hidden"> for {{ job.title }}</span></a>
             {% if job.status == 'open' %}
               <a class="btn btn-sm btn-outline-primary" href="{{ url_for('recruiter.job_edit', job_id=job.job_id) }}">Edit<span class="visually-hidden"> {{ job.title }}</span></a>
               <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('recruiter.job_close', job_id=job.job_id) }}">Close<span class="visually-hidden"> {{ job.title }}</span></a>

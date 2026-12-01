@@ -49,38 +49,44 @@
       </ul>
     {% endif %}
 
-    {% if selected_job %}
-      <section class="sh-apply-card" aria-labelledby="apply-heading">
-        <h2 class="sh-dashboard-heading" id="apply-heading">Apply for: {{ selected_job.title }}</h2>
-        {% if application %}
-          <p class="mb-2">Your resume has been received for this job.</p>
-          <a class="btn btn-outline-primary" href="{{ url_for('applicant.application_detail', application_id=application.application_id) }}">
-            View your application
-          </a>
-        {% else %}
-          <form id="apply-form" method="post" enctype="multipart/form-data"
-                action="{{ url_for('applicant.apply', job_id=selected_job.job_id) }}"
-                data-max-bytes="{{ max_mb * 1024 * 1024 }}" data-max-mb="{{ max_mb }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <label class="sh-dropzone" for="resume" id="resume-dropzone">
-              <input type="file" id="resume" name="resume" accept=".pdf,.docx" required
-                     aria-describedby="resume-hint resume-error">
-              <span class="sh-dropzone-copy">
-                <strong>Drop your resume here or browse files</strong>
-                <span id="resume-hint">PDF or DOCX, up to {{ max_mb }} MB</span>
-                <span id="resume-file-name" class="sh-file-name">No file selected</span>
-              </span>
-            </label>
-            <div class="invalid-feedback" id="resume-error" role="alert"></div>
-            <button type="submit" class="btn btn-primary w-100 mt-3" id="apply-submit">Submit application</button>
-          </form>
-        {% endif %}
-      </section>
-    {% endif %}
   </section>
 
   <section class="sh-feedback-column" aria-labelledby="feedback-heading">
-    <h2 class="sh-dashboard-heading" id="feedback-heading">AI Resume Feedback</h2>
+    {% if selected_job %}
+    <section class="sh-apply-card" aria-labelledby="apply-heading">
+      <h2 class="sh-dashboard-heading" id="apply-heading">Apply for: {{ selected_job.title }}</h2>
+      {% if application %}
+        <p class="mb-2">Your resume has been received for this job.</p>
+        {% if not application.result %}
+        <p class="small text-body-secondary">Status:
+          {% set status = application.status %}{% include "partials/_application_status_badge.html" %}
+        </p>
+        {% endif %}
+        <a class="btn btn-outline-primary" href="{{ url_for('applicant.application_detail', application_id=application.application_id) }}">
+          View your application
+        </a>
+      {% else %}
+        <form id="apply-form" method="post" enctype="multipart/form-data"
+              action="{{ url_for('applicant.apply', job_id=selected_job.job_id) }}"
+              data-max-bytes="{{ max_mb * 1024 * 1024 }}" data-max-mb="{{ max_mb }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="sh-dropzone" for="resume" id="resume-dropzone">
+            <input type="file" id="resume" name="resume" accept=".pdf,.docx" required
+                   aria-describedby="resume-hint resume-error">
+            <span class="sh-dropzone-copy">
+              <strong>Choose your resume</strong>
+              <span id="resume-hint">Accepted: PDF or DOCX, up to {{ max_mb }} MB</span>
+              <span id="resume-file-name" class="sh-file-name">No file selected</span>
+            </span>
+          </label>
+          <div class="invalid-feedback" id="resume-error" role="alert"></div>
+          <button type="submit" class="btn btn-cta w-100 mt-3" id="apply-submit">Submit application</button>
+        </form>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <h2 class="sh-dashboard-heading" id="feedback-heading">Your AI resume feedback <span class="sh-ai-label">+ AI</span></h2>
     <article class="sh-feedback-card" aria-live="polite">
       {% if application and application.result %}
         <div class="sh-feedback-summary">

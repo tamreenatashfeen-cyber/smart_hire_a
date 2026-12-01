@@ -3,7 +3,7 @@
    Questions that exist stay visible whatever the application's status is now.
    All text is escaped by Jinja (autoescape), nothing is marked safe. #}
 <section class="sh-ai-sub" id="interview-questions" aria-labelledby="iq-heading">
-  <h3 class="sh-section-heading" id="iq-heading">Interview questions <span class="sh-ai-label">AI-generated</span></h3>
+  <h3 class="sh-section-heading" id="iq-heading">Interview questions <span class="sh-ai-label">+ AI</span></h3>
 
   {% if interview.has_questions %}
     <ul class="nav nav-tabs sh-ai-tabs" id="iq-tabs" role="tablist">
@@ -31,7 +31,7 @@
     <form method="post" action="{{ url_for('recruiter.job_interview_questions', application_id=application.application_id) }}"
           data-busy-form data-busy-text="Generating, this can take up to 30 seconds">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit" class="btn btn-ai">Generate interview questions</button>
+      <button type="submit" class="btn btn-cta">Generate interview questions</button>
       <span class="visually-hidden" role="status" aria-live="polite" data-busy-live></span>
     </form>
 

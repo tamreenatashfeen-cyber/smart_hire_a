@@ -28,7 +28,7 @@
   <div class="sh-review-main">
     {% if result %}
     <section class="sh-ai-card sh-review-result" aria-labelledby="result-heading">
-      <h2 class="sh-section-heading mt-0" id="result-heading">Match result <span class="sh-ai-label">AI analysis</span></h2>
+      <h2 class="sh-section-heading mt-0" id="result-heading">Match result <span class="sh-ai-label">+ AI</span></h2>
       <div class="sh-score-layout">
         {% set score = result.score %}
         {% include "partials/_score_ring.html" %}
@@ -42,7 +42,7 @@
         <p class="sh-demo-note"><strong>Demo analysis, not a real AI.</strong> This result comes from a built-in test mode that counts keywords.</p>
       {% endif %}
 
-      <h3 class="sh-section-heading">Why this score</h3>
+      <h3 class="sh-section-heading">Why this score <span class="sh-ai-label">+ AI</span></h3>
       <p class="sh-explanation">{{ result.explanation }}</p>
 
       <h3 class="sh-section-heading">Strengths</h3>
@@ -78,7 +78,7 @@
 
   <aside class="sh-review-resume" aria-labelledby="extracted-heading">
     <section class="sh-card sh-parsed-card">
-      <h2 class="sh-section-heading mt-0" id="extracted-heading">What the AI read from the resume <span class="sh-ai-label">AI analysis</span></h2>
+      <h2 class="sh-section-heading mt-0" id="extracted-heading">What the AI read from the resume <span class="sh-ai-label">+ AI</span></h2>
       {% if result %}
         <p class="text-body-secondary small">If something here looks wrong, check the original file with Download resume.</p>
         <dl class="sh-facts sh-parsed-facts">

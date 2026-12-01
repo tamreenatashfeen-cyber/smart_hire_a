@@ -8,7 +8,7 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="status" value="shortlisted">
     <input type="hidden" name="next" value="{{ here }}">
-    <button type="submit" class="btn btn-sm btn-primary" {{ 'disabled' if app_status == 'shortlisted' }}>Shortlist<span class="visually-hidden"> {{ person }}</span></button>
+    <button type="submit" class="btn btn-sm btn-success" {{ 'disabled' if app_status == 'shortlisted' }}>Shortlist<span class="visually-hidden"> {{ person }}</span></button>
   </form>
   <form method="post" action="{{ action }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

@@ -2,7 +2,10 @@
 {% set job_export = ep in ('recruiter.job_export_csv', 'recruiter.job_export_pdf') %}
 <nav class="navbar navbar-expand-md navbar-dark sh-navbar" aria-label="Main navigation">
   <div class="container-xl">
-    <a class="navbar-brand sh-logo" href="{{ url_for('main.index') }}">Smart<span>Hire</span></a>
+    <a class="navbar-brand sh-logo" href="{{ url_for('main.index') }}" aria-label="SmartHire home">
+      <img class="sh-brand-image" src="{{ url_for('static', filename='img/logo.png') }}" alt="">
+      <span class="sh-logo-text">Smart<span>Hire</span></span>
+    </a>
     {% if g.user %}
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
               data-bs-target="#sh-nav" aria-controls="sh-nav" aria-expanded="false"
@@ -20,7 +23,7 @@
             <li class="nav-item">
               <a class="nav-link {{ 'active' if ep.startswith('recruiter.job') and not job_export }}"
                  {% if ep.startswith('recruiter.job') and not job_export %}aria-current="page"{% endif %}
-                 href="{{ url_for('recruiter.jobs') }}">My Jobs</a>
+                 href="{{ url_for('recruiter.jobs') }}">Jobs</a>
             </li>
             <li class="nav-item">
               <a class="nav-link {{ 'active' if ep == 'recruiter.all_applicants' }}"
@@ -48,9 +51,11 @@
           {% endif %}
         </ul>
         <div class="dropdown">
+          {% set name_parts = g.user.full_name.split() %}
           <button class="btn sh-user-btn dropdown-toggle" type="button"
                   data-bs-toggle="dropdown" aria-expanded="false">
-            {{ g.user.role }}: {{ g.user.full_name }}
+            <span class="sh-user-initials" aria-hidden="true">{% for part in name_parts[:2] %}{{ part[0]|upper }}{% endfor %}</span>
+            <span class="sh-user-meta"><strong>{{ g.user.full_name }}</strong><small>{{ g.user.role }}</small></span>
           </button>
           <ul class="dropdown-menu dropdown-menu-end">
             <li class="dropdown-item-text text-body-secondary small">{{ g.user.email }}</li>

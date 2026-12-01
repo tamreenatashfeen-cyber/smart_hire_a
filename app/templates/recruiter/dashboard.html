@@ -1,9 +1,18 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-<header class="page-header">
-  <h1>Recruitment Dashboard</h1>
-  <p>Overview of all your job postings</p>
+<header class="sh-dashboard-header">
+  <div>
+    <h1>Dashboard</h1>
+    <p>Overview of your hiring activity</p>
+  </div>
+  <label class="visually-hidden" for="dashboard-range">Time range</label>
+  <select class="form-select sh-dashboard-range" id="dashboard-range" aria-label="Time range">
+    <option selected>Last 30 days</option>
+    <option>Last 7 days</option>
+    <option>Last 90 days</option>
+    <option>All time</option>
+  </select>
 </header>
 
 {% if not view.has_jobs %}
@@ -16,52 +25,62 @@
 
 <section class="sh-kpis" aria-label="Key figures">
   {% for kpi in view.kpis %}
-  <div class="sh-card sh-kpi">
-    <p class="sh-kpi-value">{{ kpi.value }}</p>
-    <p class="sh-kpi-label">{{ kpi.label }}</p>
-  </div>
+  <article class="sh-card sh-kpi" data-kpi="{{ kpi.key }}">
+    <p class="sh-kpi-label">
+      {% if kpi.key == 'open_jobs' %}Active jobs
+      {% elif kpi.key == 'applications' %}Applications
+      {% elif kpi.key == 'average_score' %}Average match score
+      {% else %}Shortlisted{% endif %}
+    </p>
+    <p class="sh-kpi-value">{{ kpi.value }}{% if kpi.key == 'average_score' and kpi.value != '-' %}%{% endif %}</p>
+    <p class="sh-kpi-hint">
+      {% if kpi.key == 'average_score' %}AI generated
+      {% elif kpi.key == 'shortlisted' %}{{ kpi.hint }}
+      {% elif kpi.key == 'open_jobs' %}{{ kpi.hint }}
+      {% else %}{{ kpi.hint }}{% endif %}
+    </p>
+  </article>
   {% endfor %}
 </section>
 
 {% if not view.has_applications %}
-<section class="sh-card empty-state">
+<section class="sh-card empty-state mb-4">
   <h2>No applications yet</h2>
   <p class="mb-3">The charts fill in as soon as applicants apply to your jobs.</p>
   <a class="btn btn-outline-primary" href="{{ url_for('recruiter.jobs') }}">Manage jobs</a>
 </section>
-{% else %}
+{% endif %}
 
 <div class="sh-charts">
-
-  {# 1. Applications per job. Each row is a link to that job's ranked list. #}
   <section class="sh-card sh-chart" aria-labelledby="chart-jobs">
     <h2 class="sh-chart-title" id="chart-jobs">Applications per job</h2>
     <p class="sh-chart-note">Application counts across your job postings.</p>
-    <ul class="sh-dashboard-bars" aria-label="Applications per job">
+    {% if view.jobs_chart.rows %}
+    <ul class="sh-job-columns" aria-label="Applications per job">
       {% for row in view.jobs_chart.rows %}
-      <li class="sh-dashboard-bar-row">
-        <div class="sh-dashboard-bar-label">
-          <a href="{{ url_for('recruiter.job_applicants', job_id=row.job_id) }}">{{ row.title }}</a>
-          {% if row.closed %}<span class="sh-closed-tag">Closed</span>{% endif %}
+      <li class="sh-job-column">
+        <span class="sh-job-column-count">{{ row.count }}</span>
+        <div class="sh-job-column-track" role="img" aria-label="{{ row.count }} application{{ 's' if row.count != 1 }}">
+          <span class="sh-job-column-fill" style="height: {{ row.pct }}%"></span>
         </div>
-        <div class="sh-dashboard-track" role="img" aria-label="{{ row.count }} application{{ 's' if row.count != 1 }}">
-          <span class="sh-dashboard-fill sh-fill-jobs" style="width: {{ row.pct }}%"></span>
-        </div>
-        <span class="sh-dashboard-count">{{ row.count }}</span>
+        <a class="sh-job-column-label" href="{{ url_for('recruiter.job_applicants', job_id=row.job_id) }}" title="{{ row.title }}">{{ row.title }}</a>
+        {% if row.closed %}<span class="sh-closed-tag">Closed</span>{% endif %}
       </li>
       {% endfor %}
     </ul>
-    {% if not view.jobs_chart.rows %}
-      <p class="sh-chart-empty">No job postings to display.</p>
+    {% else %}
+    <p class="sh-chart-empty">No job postings to display.</p>
     {% endif %}
     {% if view.jobs_chart.total_jobs > view.jobs_chart.shown %}
     <p class="sh-chart-note mt-2 mb-0">Showing the {{ view.jobs_chart.shown }} busiest of {{ view.jobs_chart.total_jobs }} jobs.</p>
     {% endif %}
   </section>
 
-  {# 2. Most common skills among applicants. #}
   <section class="sh-card sh-chart" aria-labelledby="chart-skills">
-    <h2 class="sh-chart-title" id="chart-skills">Most common skills</h2>
+    <div class="sh-chart-heading">
+      <h2 class="sh-chart-title" id="chart-skills">Most common skills</h2>
+      <span class="badge-ai">+ AI</span>
+    </div>
     <p class="sh-chart-note">Number of applicants who list each skill (top 8).</p>
     {% if view.skills_chart.has_data %}
     <ul class="sh-dashboard-bars" aria-label="Most common applicant skills">
@@ -80,30 +99,68 @@
     {% endif %}
   </section>
 
-  {# 3. Match score distribution, coloured by band; the band is always named in text. #}
-  <section class="sh-card sh-chart" aria-labelledby="chart-scores">
-    <h2 class="sh-chart-title" id="chart-scores">Match score distribution</h2>
-    <p class="sh-chart-note">Analysed applications by match score.</p>
-    {% if view.scores_chart.has_data %}
-    <ul class="sh-score-columns" aria-label="Match score distribution">
-      {% for row in view.scores_chart.distribution %}
-      <li class="sh-score-column">
-        <span class="sh-score-column-count">{{ row.count }}</span>
-        <div class="sh-score-column-track" role="img" aria-label="{{ row.count }} application{{ 's' if row.count != 1 }}">
-          <span class="sh-score-column-fill{% if row.peak %} is-peak{% endif %}" style="height: {{ row.pct }}%"></span>
-        </div>
-        <span class="sh-score-column-label">{{ row.label }}</span>
-      </li>
-      {% endfor %}
-    </ul>
-    <p class="sh-chart-note mt-3 mb-0">Bands:
-      {% for band in view.scores_chart.bands %}<span class="sh-band-text me-2"><span aria-hidden="true">{{ band.icon }}</span> {{ band.label }} {{ band.range }}</span>{% endfor %}
-    </p>
-    {% else %}
-    <p class="sh-chart-empty">No analysed applications yet. Scores appear once resumes have been analysed.</p>
-    {% endif %}
+  <section class="sh-card sh-chart" aria-labelledby="chart-status">
+    <h2 class="sh-chart-title" id="chart-status">Applications by status</h2>
+    <p class="sh-chart-note">Current application pipeline.</p>
+    <div class="sh-status-chart">
+      <div class="sh-status-donut" role="img" aria-label="{{ view.status_chart.total }} total applications"
+           style="background: {{ view.status_chart.gradient }}">
+        <strong>{{ view.status_chart.total }}</strong><span>total</span>
+      </div>
+      <ul class="sh-status-legend">
+        {% for row in view.status_chart.rows %}
+        <li><span class="sh-status-dot {{ row.key }}" aria-hidden="true"></span><span>{{ row.label }}</span><strong>{{ row.count }}</strong></li>
+        {% endfor %}
+      </ul>
+    </div>
   </section>
-
 </div>
+
+{% if view.has_applications %}
+<details class="sh-score-details">
+  <summary>Match score distribution</summary>
+  {% if view.scores_chart.has_data %}
+  <ul class="sh-score-columns" aria-label="Match score distribution">
+    {% for row in view.scores_chart.distribution %}
+    <li class="sh-score-column">
+      <span class="sh-score-column-count">{{ row.count }}</span>
+      <div class="sh-score-column-track" role="img" aria-label="{{ row.count }} application{{ 's' if row.count != 1 }}">
+        <span class="sh-score-column-fill{% if row.peak %} is-peak{% endif %}" style="height: {{ row.pct }}%"></span>
+      </div>
+      <span class="sh-score-column-label">{{ row.label }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="sh-chart-note mt-3 mb-0">Bands:
+    {% for band in view.scores_chart.bands %}<span class="sh-band-text me-2"><span aria-hidden="true">{{ band.icon }}</span> {{ band.label }} {{ band.range }}</span>{% endfor %}
+  </p>
+  {% else %}
+  <p class="sh-chart-empty">No analysed applications yet. Scores appear once resumes have been analysed.</p>
+  {% endif %}
+</details>
 {% endif %}
+
+<section class="sh-card sh-recent-applications" aria-labelledby="recent-applications">
+  <div class="sh-recent-heading">
+    <h2 id="recent-applications">Recent applications</h2>
+    <p>Average match score: {% if view.kpis[2].value == '-' %}—{% else %}{{ view.kpis[2].value }}%{% endif %}</p>
+  </div>
+  <div class="table-responsive">
+    <table class="table sh-recent-table mb-0">
+      <thead><tr><th scope="col">Applicant</th><th scope="col">Job</th><th scope="col">Score</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {% for row in view.recent_applications %}
+        <tr>
+          <td><a href="{{ url_for('recruiter.job_application_detail', application_id=row.application_id) }}">{{ row.applicant_name }}</a></td>
+          <td>{{ row.job_title }}</td>
+          <td>{% if row.match_score is none %}<span class="text-body-secondary">—</span>{% else %}<strong class="sh-score-text{% if row.match_score >= 70 %} is-high{% elif row.match_score >= 40 %} is-medium{% else %} is-low{% endif %}">{{ row.match_score }}%</strong>{% endif %}</td>
+          <td><span class="badge-status badge-status-{{ row.key }}">{{ row.label }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-body-secondary">No applications to show yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 {% endblock %}

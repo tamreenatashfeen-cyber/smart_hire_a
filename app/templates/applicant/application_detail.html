@@ -43,7 +43,7 @@
 
   {% elif state == 'done' and result %}
   <section class="sh-ai-card" aria-labelledby="result-heading">
-    <h2 class="sh-section-heading mt-0" id="result-heading">Your match result <span class="sh-ai-label">AI analysis</span></h2>
+    <h2 class="sh-section-heading mt-0" id="result-heading">Your match result <span class="sh-ai-label">+ AI</span></h2>
 
     <div class="sh-score-layout">
       {% set score = result.score %}
@@ -85,7 +85,7 @@
   </section>
 
   <section class="sh-extracted" aria-labelledby="extracted-heading">
-    <h2 class="sh-section-heading" id="extracted-heading">What we read from your resume <span class="sh-ai-label">AI analysis</span></h2>
+    <h2 class="sh-section-heading" id="extracted-heading">What we read from your resume <span class="sh-ai-label">+ AI</span></h2>
     <p class="text-body-secondary small">If something here is wrong, the match above may be off too. The recruiter can always open your original file.</p>
 
     <dl class="sh-facts">

@@ -94,6 +94,9 @@ def dashboard_data(recruiter_id):
     distribution_counts = {
         row["bucket"]: row["n"] for row in analytics.score_distribution(recruiter_id)
     }
+    status_counts = {
+        row["status"]: row["n"] for row in analytics.application_status_counts(recruiter_id)
+    }
 
     biggest = max((row["applications"] for row in job_rows), default=0)
     jobs_chart = {
@@ -138,21 +141,62 @@ def dashboard_data(recruiter_id):
                     "analysed": totals["analysed"], "bands": [band_for(s) for s in (70, 40, 0)],
                     "distribution": distribution_rows}
 
+    status_definitions = (
+        ("pending", "Applied", "#1B74B0"),
+        ("shortlisted", "Shortlisted", "#1A7F46"),
+        ("on_hold", "On Hold", "#D9A404"),
+        ("rejected", "Rejected", "#C62A47"),
+    )
+    status_rows = []
+    stops = []
+    status_total = int(totals["applications"])
+    current_stop = 0.0
+    for db_status, label, color in status_definitions:
+        count = int(status_counts.get(db_status, 0))
+        key = "applied" if db_status == "pending" else db_status
+        status_rows.append({"key": key, "label": label, "count": count})
+        if status_total and count:
+            next_stop = current_stop + count * 100 / status_total
+            stops.append(f"{color} {current_stop:.2f}% {next_stop:.2f}%")
+            current_stop = next_stop
+    status_chart = {
+        "total": status_total,
+        "rows": status_rows,
+        "gradient": (
+            f"conic-gradient({', '.join(stops)})"
+            if stops else "conic-gradient(#D9E2E2 0% 100%)"
+        ),
+    }
+    shortlisted_pct = round(totals["shortlisted"] * 100 / status_total) if status_total else 0
+    recent_rows = []
+    for row in analytics.recent_applications(recruiter_id):
+        key = "applied" if row["status"] == "pending" else row["status"]
+        recent_rows.append({
+            "application_id": row["application_id"],
+            "applicant_name": row["applicant_name"],
+            "job_title": row["job_title"],
+            "match_score": row["match_score"],
+            "key": key,
+            "label": dict((db_status, label) for db_status, label, _ in status_definitions)[row["status"]],
+        })
+
     return {
         "has_jobs": totals["total_jobs"] > 0,
         "has_applications": totals["applications"] > 0,
         "kpis": [
-            {"key": "open_jobs", "label": "Open job postings", "value": str(totals["open_jobs"]),
+            {"key": "open_jobs", "label": "Active jobs", "value": str(totals["open_jobs"]),
              "hint": f"{totals['total_jobs']} in total"},
-            {"key": "applications", "label": "Total applications", "value": str(totals["applications"]),
+            {"key": "applications", "label": "Applications", "value": str(totals["applications"]),
              "hint": "Across all your jobs"},
             {"key": "average_score", "label": "Average match score",
              "value": format_average(totals["average_score"]),
-             "hint": f"Out of 100, {totals['analysed']} analysed application{'s' if totals['analysed'] != 1 else ''} only"},
-            {"key": "shortlisted", "label": "Shortlisted applicants", "value": str(totals["shortlisted"]),
-             "hint": "Applicants you shortlisted"},
+             "hint": "AI generated"},
+            {"key": "shortlisted", "label": "Shortlisted", "value": str(totals["shortlisted"]),
+             "hint": f"{shortlisted_pct}% of applications"},
         ],
         "jobs_chart": jobs_chart,
         "skills_chart": skills_chart,
         "scores_chart": scores_chart,
+        "status_chart": status_chart,
+        "recent_applications": recent_rows,
     }
